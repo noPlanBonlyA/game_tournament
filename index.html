@@ -338,6 +338,8 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .stmode{display:flex;gap:6px;margin:0 0 10px}
 .tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tcard{padding:12px 14px 10px 22px}
+.xin.jk.need{color:var(--accent)}
+.jkp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .tcard::before,.tcard::after{display:none}
 .tcard .tt{font-family:"Russo One";color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-size:14px;margin-bottom:6px}
 .tcard .tr{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:3px 0;font-size:14px}
@@ -1179,7 +1181,8 @@ function footHint(r) {
   if (r.stage === 3) return S.current === r.id ? 'Игроки впишут статистику у себя · Enter — следующее поле' : 'Enter — следующее поле';
   return {idle: API_OK ? 'Перед боем: «Начать приём карт» — игроки выберут карты у себя' : 'Карты работают только на сайте с сервером',
     picking: 'Игроки выбирают карты по своим ссылкам…', spy: 'Шпион подглядывает и может поменять карту…',
-    battle: 'В бой! После боя введи опыт и вскрой карты', revealed: 'Допиши статистику, если просят, и запиши бой'}[phase(r)];
+    battle: 'В бой! После боя введи опыт и вскрой карты',
+    revealed: S.players.some(p => tableOf(r)[p.id].some(c => c.joker && !c.id)) ? '🃏 Выбери, что копирует Джокер (игрок может выбрать и сам у себя), потом запиши бой' : 'Допиши статистику, если просят, и запиши бой'}[phase(r)];
 }
 
 const needsOf = r => { const E = tableOf(r); return STATS.filter(f => S.players.some(p => E[p.id].some(c => c.id === f))); };
@@ -1191,12 +1194,7 @@ function xrowHTML(r, p) {
   const box = (f, t) => parts.push(`<label class="bet"><input type="checkbox" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${c[f] ? 'checked' : ''} ${dis}> ${t}</label>`);
   box('alive', '❤️ выжил');
   if (mine.some(x => x.id === 'master')) box('master', '🎖️ знак «Мастер» / I степени');
-  if (!VIEW && mine.some(x => x.joker)) {
-    const j = cv(r).copies?.[p.id];
-    const ids = [...new Set(S.players.flatMap(o => (cv(r).cards?.[o.id] || []).map(x => x.id)))].filter(id => CARDS[id].k !== 'x' && id !== 'pick');
-    parts.push(`<label class="xin">🃏 Джокер копирует <select data-copy="${r.id}:${p.id}"><option value="">— выбери —</option>${ids.map(id => `<option value="${id}" ${j?.id === id ? 'selected' : ''}>${CARDS[id].i} ${CARDS[id].n}</option>`).join('')}</select></label>`);
-    if (j && CARDS[j.id].target) parts.push(`<label class="xin">против <select data-copytgt="${r.id}:${p.id}">${S.players.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${j.tgt === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`);
-  }
+  if (!VIEW && mine.some(x => x.joker)) parts.push(`<label class="xin jk ${mine.find(x => x.joker).id ? '' : 'need'}">🃏 Джокер копирует ${jokerOpts(r, p.id, 'data-copy')}</label>`);
   return `<div class="xrow">${parts.join('')}</div>`;
 }
 function statLine(r, p) {
@@ -1208,6 +1206,15 @@ const subMark = (r, p) => subOf(r, p.id) ? '<span class="tag sub" title="Игр�
 function wonCtl(r) {
   if (VIEW) return r.won === true ? '<span class="tag ok">🏆 победа</span>' : r.won === false ? '<span class="tag lost">💀 поражение</span>' : '';
   return `<span class="wl"><button class="small ${r.won === true ? 'on' : ''}" data-rwon="${r.id}:1" title="Взвод победил">🏆</button><button class="small ${r.won === false ? 'on lost' : ''}" data-rwon="${r.id}:0" title="Взвод проиграл">💀</button></span>`;
+}
+
+// 🃏 choose what the Joker copies (host in the battle card, player on his own page)
+function jokerOpts(r, pid, attr) {
+  const j = cv(r).copies?.[pid];
+  const ids = [...new Set(S.players.flatMap(o => (cv(r).cards?.[o.id] || []).map(x => x.id)))].filter(id => CARDS[id].k !== 'x' && id !== 'pick');
+  if (!ids.length) return '<span class="muted">копировать нечего — 🟢/🔴 карт в бою нет</span>';
+  return `<select ${attr}="${r.id}:${pid}"><option value="">— выбери —</option>${ids.map(id => `<option value="${id}" ${j?.id === id ? 'selected' : ''}>${CARDS[id].i} ${CARDS[id].n}</option>`).join('')}</select>`
+    + (j && CARDS[j.id].target ? ` против <select ${attr}tgt="${r.id}:${pid}">${S.players.filter(o => o.id !== pid).map(o => `<option value="${o.id}" ${j.tgt === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` : '');
 }
 
 function isPlayed(r) {
@@ -1302,7 +1309,7 @@ function playerHTML() {
   const choosing = live.some(r => (phase(r) === 'picking' && !me.picks[r.id]?.ready) || me.spy?.[r.id]);
   return `<section class="me armor">
     <div class="me-h"><span class="kicker">Ты играешь за</span> <b>${esc(pName(me.pid))}</b> <span class="cleft">🃏 ${me.hand.length} в руке</span></div>
-    ${live.map(r => pickRoundHTML(r, me)).join('')}${statFormHTML(me)}
+    ${live.map(r => pickRoundHTML(r, me)).join('')}${jokerHTML(me)}${statFormHTML(me)}
     ${live.length || S.rounds.some(r => r.id === S.current && !r.closed) ? '' : '<p class="muted">Сейчас ничего не нужно — ведущий откроет следующий бой.</p>'}
     ${choosing ? '' : `<div class="hand-l">Твоя рука <span class="muted">· ${nextDrawHint()}</span></div>
     <div class="bhand">${groups(me.hand).map(([id, n]) => bigCard(id, n, 'disabled')).join('') || '<span class="muted">пусто</span>'}</div>`}
@@ -1331,6 +1338,16 @@ function pickRoundHTML(r, me) {
     <div class="pk-b"><button class="primary" data-pact="ready" data-rid="${r.id}" ${ready ? '' : 'disabled'}>🔒 ${spy ? 'Подтвердить' : SEL.cards.length ? 'Готов' : 'Пас'}</button>${ready ? '' : '<span class="muted">выбери соперника для карты</span>'}</div>
   </div>`;
 }
+function jokerHTML(me) {
+  return S.rounds.filter(r => !r.closed && phase(r) === 'revealed' && (cv(r).cards?.[me.pid] || []).some(c => c.id === 'joker')).map(r => {
+    const j = cv(r).copies?.[me.pid];
+    return `<div class="pk"><div class="pk-t">🃏 Джокер · ${esc(roundShort(r))}</div>
+      <p>Карты вскрыты — выбери, какую из сыгранных в этом бою карт копирует твой Джокер:</p>
+      <div class="jkp">${jokerOpts(r, me.pid, 'data-pcopy')}</div>
+      <p class="muted" style="font-size:13px">${j ? `✅ Джокер играет как ${CARDS[j.id].i} ${CARDS[j.id].n}${j.tgt ? ' против ' + esc(pName(j.tgt)) : ''}. Можно поменять, пока бой не записан.` : 'Пока не выбрано — Джокер ничего не даёт.'}</p></div>`;
+  }).join('');
+}
+
 // after the battle each player types his own numbers from the results screen
 let DRAFT = {}; // {rid: {field: value}} — unsent input survives page refreshes
 function statFormHTML(me) {
@@ -1612,6 +1629,13 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.sf === 'alive') { (DRAFT[t.dataset.rid] ||= {}).alive = t.checked; return; }
+  if (PIN && (t.dataset.pcopy || t.dataset.pcopytgt)) {
+    const [rid, pid] = (t.dataset.pcopy || t.dataset.pcopytgt).split(':');
+    const cur = CV.rounds?.[rid]?.copies?.[pid];
+    const id = t.dataset.pcopy ? t.value : cur?.id;
+    const tgt = t.dataset.pcopytgt ? t.value : id && CARDS[id].target ? S.players.find(o => o.id !== pid).id : undefined;
+    return api({action: 'copy', rid, id, tgt}).then(j => { if (j) { toast(id ? `🃏 Джокер → ${CARDS[id].i} ${CARDS[id].n}` : 'Джокер сброшен'); render(); } });
+  }
   if (VIEW) return;
   if (t.id === 'importFile') return importFile(t);
   if (t.dataset.copy || t.dataset.copytgt) {

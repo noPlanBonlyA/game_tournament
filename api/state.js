@@ -263,6 +263,15 @@ module.exports = async (req, res) => {
       return res.status(200).json({ok: true, cards: view(C, {pid})});
     }
 
+    if (body.pin && body.action === 'copy') { // 🃏 the Joker's owner picks what it copies after the reveal
+      const C = await loadCards();
+      const pid = pids(C).find(p => C.players[p].pin === String(body.pin));
+      if (!pid) return res.status(401).json({error: 'неверный код игрока'});
+      try { await adminAction(C, {action: 'copy', rid: body.rid, pid, id: body.id, tgt: body.tgt}); }
+      catch (e) { return res.status(400).json({error: String(e.message || e), cards: view(C, {pid})}); }
+      return res.status(200).json({ok: true, cards: view(C, {pid})});
+    }
+
     if (body.pin && body.action === 'stats') {
       const C = await loadCards();
       const pid = pids(C).find(p => C.players[p].pin === String(body.pin));
