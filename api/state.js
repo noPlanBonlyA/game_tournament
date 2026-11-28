@@ -106,7 +106,7 @@ function view(C, who) {
   const ids = pids(C), v = {players: ids, rounds: {}, hands: {}, events: C.events};
   for (const rid in C.rounds) {
     const ph = phaseOf(C, rid), R = C.rounds[rid];
-    const rv = {phase: ph, stage: R.stage, ready: {}, count: {}};
+    const rv = {phase: ph, stage: R.stage, noPick: !!R.noPick, ready: {}, count: {}};
     for (const p of ids) { const x = pickOf(C, rid, p); rv.ready[p] = !!x?.ready; rv.count[p] = x?.ready ? x.cards.length : 0; }
     if (ph === 'battle' || ph === 'revealed') rv.open = openOf(C, rid);
     if (ph === 'revealed') {
@@ -148,6 +148,7 @@ function checkPick(C, pid, rid, cards) {
     if (k.target && (!C.players[c.tgt] || c.tgt === pid)) return `${k.n}: выбери соперника`;
     if (!k.target) delete c.tgt;
   }
+  if (R.noPick && cards.some(c => c.id === 'pick')) return '🎯 Выбор танка в этом бою нельзя — танк задан категорией';
   if (g > 1) return 'за бой — только одна 🟢 карта';
   if (r > 1) return 'за бой — только одна 🔴 карта';
   const cnt = {};
@@ -180,7 +181,7 @@ async function adminAction(C, b) {
     const stage = +b.stage;
     if (![1, 2].includes(stage)) throw new Error('в финале карт нет');
     if (C.rounds[rid]?.started) return C;
-    C.rounds[rid] = {stage, started: true};
+    C.rounds[rid] = {stage, started: true, noPick: !!b.nopick};
     await hset('r:' + rid, C.rounds[rid]);
     if (stage === 2 && !C.draw.open2) { C.draw.open2 = true; await hset('draw', C.draw); }
     return C;

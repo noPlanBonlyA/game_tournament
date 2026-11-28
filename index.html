@@ -292,11 +292,12 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .me-h b{font-family:"Russo One";font-size:22px;color:var(--gold)}
 .hand-l{font-weight:700;margin:10px 0 6px}
 .bhand{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px}
-.bcard{display:grid;grid-template-columns:30px 1fr;column-gap:6px;text-align:left;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#2e2a17,#1e1c10);border-color:#5a4a1a}
+.bcard{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:6px;text-align:left;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#2e2a17,#1e1c10);border-color:#5a4a1a}
 .bcard.k-r{background:linear-gradient(180deg,#3d1a15,#22100c);border-color:#7a3426}
 .bcard.k-x{background:linear-gradient(180deg,#2e1d42,#170e26);border-color:#6a44a0}
 .bcard .bi{grid-row:1/3;font-size:22px;align-self:center;text-align:center}
-.bcard .bn{font-weight:700;font-size:14px;color:var(--gold)} .bcard.k-r .bn{color:#ffb199} .bcard.k-x .bn{color:#d9b8ff}
+.bcard>span{min-width:0}
+.bcard .bn{font-weight:700;font-size:14px;color:var(--gold);overflow-wrap:anywhere;hyphens:auto;line-height:1.2} .bcard.k-r .bn{color:#ffb199} .bcard.k-x .bn{color:#d9b8ff}
 .bcard .bn i{font-style:normal;color:var(--text);font-size:12px;background:rgba(0,0,0,.4);border-radius:99px;padding:0 6px}
 .bcard .bd{font-size:11px;color:var(--muted);line-height:1.25}
 .bcard:disabled{cursor:default;opacity:1}
@@ -402,6 +403,7 @@ function defaultCats(n) {
     {id:'art', name:'Арта',     slots:n, unique:true},
     {id:'lt',  name:'ЛТ',       slots:n, unique:true},
     {id:'pt',  name:'ПТ',       slots:1},
+    {id:'prem8', name:'Прем танк 8', slots:1},
     {id:'bt7', name:'БТ-7 арт.',slots:1},
     {id:'kv2', name:'КВ-2',     slots:1},
   ];
@@ -533,6 +535,8 @@ function ensureStage1(st) {
 
   // stage 2 = fixed battles: one per common category, one per player for unique classes (art, LT)
   const n = st.players.length;
+  // categories added later reach existing tournaments too
+  if (!st.categories.some(c => c.id === 'prem8')) st.categories.splice(Math.max(0, st.categories.findIndex(c => c.id === 'bt7')), 0, {id: 'prem8', name: 'Прем танк 8', slots: 1});
   for (const c of st.categories) if (c.unique) c.slots = n;
   const keep = [];
   let common = 0;
@@ -1281,6 +1285,7 @@ function rulesHTML() {
       <li>За бой — до 2 карт: одна 🟢 и одна 🔴. 🟣 козырь — на место любой.</li>
       <li>Карты выбирают <b>тайно</b> по своей ссылке. Когда все готовы, сразу открываются только 🧨 🎯 🧭 (и 🪞/🛡️, если ими ответили на 🎯). Остальное — рубашкой вверх до конца боя.</li>
       <li>👑 Атаки на лидера турнира на 25% сильнее. 🔁 Последний по опыту в бою раз за турнир может вернуть себе сыгранную карту. 🩹 Последнее место после I ступени получает ещё одного 🃏 Джокера. 🏁 Последнее место после II ступени играет финал на ×2.5 вместо ×2.</li>
+      <li>🎯 Выбор танка нельзя на Арте, ЛТ, КВ-2 и БТ-7 арт. — там танк задан категорией.</li>
       <li>Урон/блок/засвет/фраги — ничья не считается, нужно быть строго лучше всех.</li>
       <li>Порядок: 🔄 обмен → 🧛 вампир → множитель уровня → бонусы карт → ⚔️ дуэли → 🌪️ хаос.</li>
     </ul>
@@ -1334,7 +1339,8 @@ function pickRoundHTML(r, me) {
   return `<div class="pk">${title}
     ${spy ? `<div class="spyv">🕵️ Карты ${esc(pName(spy.tgt))}: ${spy.cards.map(c => chip(c)).join(' ') || 'пас'}. Можешь поменять свою вторую карту — и подтверди.</div>` : ''}
     <div class="slots">${sel || '<span class="muted">Выбери до 2 карт: одну 🟢 и одну 🔴 (🟣 козырь — на место любой). Или нажми «Пас».</span>'}</div>
-    <div class="bhand">${pool.map(([id]) => bigCard(id, left[id], left[id] > 0 ? `data-sel="${id}"` : 'disabled', left[id] > 0 ? '' : 'used')).join('')}</div>
+    <div class="bhand">${pool.map(([id]) => { const ban = id === 'pick' && v.noPick, ok = left[id] > 0 && !ban; return bigCard(id, left[id], ok ? `data-sel="${id}"` : 'disabled', ok ? '' : 'used'); }).join('')}</div>
+    ${v.noPick && pool.some(([id]) => id === 'pick') ? '<p class="muted" style="font-size:12px;margin:6px 0 0">🎯 Выбор танка в этом бою нельзя — танк задан категорией.</p>' : ''}
     <div class="pk-b"><button class="primary" data-pact="ready" data-rid="${r.id}" ${ready ? '' : 'disabled'}>🔒 ${spy ? 'Подтвердить' : SEL.cards.length ? 'Готов' : 'Пас'}</button>${ready ? '' : '<span class="muted">выбери соперника для карты</span>'}</div>
   </div>`;
 }
@@ -1428,6 +1434,8 @@ function stage1HTML(R, T) {
   `;
 }
 
+const NO_PICK = ['art', 'lt', 'kv2', 'bt7']; // the category already fixes the tank
+const noPickRound = r => r.stage === 2 && NO_PICK.includes(r.catId);
 const r2name = r => `${cat(r.catId)?.name || '?'}${cat(r.catId)?.unique ? ' · ' + pName(r.chooser) : ''}`;
 function stage2HTML(R, T) {
   const all = S.rounds.filter(r => r.stage === 2);
@@ -1524,6 +1532,7 @@ function quip(r, R) {
     bt7: [`БТ-7 арт.: пушка больше танка — и это прекрасно 🤡`],
     sth: [`Сверхтяж: броня толще, чем аргументы в чате 🧱`],
     pt: [`ПТ: стоять в кустах — тоже искусство 🌳`],
+    prem8: [`Прем 8: фармим серебро и нервы 💰`, `Прем-танк: куплен за деньги, нагибает за опыт 💳`],
     tt: [`ТТ: танковать лбом — дело чести 🛡️`],
     st: [`СТ: быстро приехал, быстро нагнул, быстро уехал 🏎️`],
   };
@@ -1683,7 +1692,8 @@ document.addEventListener('submit', e => {
 
 async function cardAct(a, rid, stage) {
   if (a === 'cancel' && !confirm('Сбросить карты этого боя? Все выбранные карты вернутся игрокам в руки.')) return;
-  const j = await api({action: a, rid, stage: +stage});
+  const r = S.rounds.find(x => x.id === rid);
+  const j = await api({action: a, rid, stage: +stage, nopick: !!(r && noPickRound(r))});
   if (!j) return;
   if (a === 'start') setCurrent(rid);
   render();
