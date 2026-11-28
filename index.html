@@ -335,6 +335,16 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .lt-row.st .bst{color:var(--accent);font-weight:700}
 .stbl{overflow-x:auto}
 @media (max-width:760px){.lt-row.st{grid-template-columns:90px 40px repeat(6,70px);min-width:560px}}
+.stmode{display:flex;gap:6px;margin:0 0 10px}
+.tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tcard{padding:12px 14px 10px 22px}
+.tcard::before,.tcard::after{display:none}
+.tcard .tt{font-family:"Russo One";color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-size:14px;margin-bottom:6px}
+.tcard .tr{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:3px 0;font-size:14px}
+.tcard .tr.lead b{color:var(--gold)}
+.tcard .tv{font-variant-numeric:tabular-nums;font-weight:600}
+.tcard .trec{font-size:12px;color:var(--muted);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.tcard .trec b{color:var(--text)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 .sync{position:fixed;right:12px;bottom:12px;z-index:5;font-size:12px;padding:6px 12px;border-radius:99px;background:#1a1d15;border:1px solid var(--line);color:var(--muted);box-shadow:0 4px 12px rgba(0,0,0,.5)}
@@ -892,18 +902,19 @@ function reportMD() {
   if (sd.rows.some(x => x.n)) {
     L(`## 📊 Статистика`, '');
     if (sd.games) L(`🏆 **Взвод:** ${sd.wins} побед из ${sd.games} (${Math.round(sd.wins / sd.games * 100)}%)`, '');
-    L(`| Танкист | Боёв | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|---:|`);
-    const a = (x, f) => x.k[f] ? fmt(x[f] / x.k[f]) : '—';
-    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${x.n} | ${a(x, 'exp')} | ${a(x, 'dmg')} | ${a(x, 'blk')} | ${a(x, 'spot')} | ${x.k.frag ? x.frag : '—'} | ${x.n ? Math.round(x.alive / x.n * 100) + '%' : '—'} |`);
-    L('', `*Средние за бой; фраги — всего за турнир.*`, '');
-    const md1 = sd.rows.reduce((b, x) => x.bestDmg > b.bestDmg ? x : b), mf = sd.rows.reduce((b, x) => x.bestFrag > b.bestFrag ? x : b);
-    if (md1.bestDmg) L(`- 💥 **Рекорд урона за бой:** ${N(md1.p.id)} — ${fmt(md1.bestDmg)}`);
-    if (mf.bestFrag) L(`- 💀 **Рекорд фрагов за бой:** ${N(mf.p.id)} — ${mf.bestFrag}`);
-    const pr = (x, f) => x.k[f] ? x[f] / x.k[f] : 0;
-    const tk = sd.rows.reduce((b, x) => pr(x, 'blk') > pr(b, 'blk') ? x : b);
-    if (tk.blk) L(`- 🧱 **Главная стена:** ${N(tk.p.id)} — ${fmt(pr(tk, 'blk'))} заблокировано в среднем`);
-    const sp = sd.rows.reduce((b, x) => pr(x, 'spot') > pr(b, 'spot') ? x : b);
-    if (sp.spot) L(`- 🔦 **Глаза взвода:** ${N(sp.p.id)} — ${fmt(pr(sp, 'spot'))} урона по засвету в среднем`);
+    const a = (x, f) => x.k[f] ? fmt(x[f] / x.k[f]) : '—', t = (x, f) => x.k[f] ? fmt(x[f]) : '—';
+    L(`**Всего за турнир**`, '', `| Танкист | Боёв | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|---:|`);
+    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${x.n} | ${t(x, 'exp')} | ${t(x, 'dmg')} | ${t(x, 'blk')} | ${t(x, 'spot')} | ${t(x, 'frag')} | ${x.alive} из ${x.n} |`);
+    L('', `**В среднем за бой**`, '', `| Танкист | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|`);
+    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${a(x, 'exp')} | ${a(x, 'dmg')} | ${a(x, 'blk')} | ${a(x, 'spot')} | ${x.k.frag ? (x.frag / x.k.frag).toFixed(1) : '—'} | ${x.n ? Math.round(x.alive / x.n * 100) + '%' : '—'} |`);
+    L('', `### 🏆 Топ`, '');
+    const medal = ['🥇', '🥈', '🥉'];
+    for (const [f, i, n] of STF) {
+      const list = sd.rows.filter(x => x.k[f]).sort((p, q) => q[f] - p[f]);
+      if (!list.length || !list[0][f]) continue;
+      const rc = sd.rec[f];
+      L(`- ${i} **${n}:** ${list.map((x, k) => `${medal[k] || k + 1} ${N(x.p.id)} — ${fmt(x[f])}`).join(' · ')}${rc ? ` · *рекорд за бой: ${fmt(rc.v)} (${N(rc.pid)}, ${md(roundName(rc.r))})*` : ''}`);
+    }
     L('');
   }
 
@@ -994,36 +1005,58 @@ function renderRaw() {
 }
 
 // per-player numbers over all recorded battles
+const STF = [['exp', '⭐', 'Опыт'], ['dmg', '💥', 'Урон'], ['blk', '🧱', 'Броня'], ['spot', '🔦', 'Засвет'], ['frag', '💀', 'Фраги']];
+let STMODE = (() => { try { return localStorage.getItem('tank-stmode') || 'sum'; } catch (e) { return 'sum'; } })();
 function statsData() {
   const done = S.rounds.filter(r => r.closed);
+  const rec = {}; // best single battle per field: {v, pid, r}
   const rows = S.players.map(p => {
-    const o = {p, n: 0, exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0, bestDmg: 0, bestFrag: 0, k: {exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0}};
+    const o = {p, n: 0, exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0, wins: 0, best: {}, k: {exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0}};
     for (const r of done) {
       const c = r.r[p.id]; if (!c || num(c.exp) == null) continue;
-      o.n++; o.exp += num(c.exp); o.k.exp++; o.k.alive++;
-      for (const f of ['dmg', 'blk', 'spot', 'frag']) if (num(c[f]) != null) { o[f] += num(c[f]); o.k[f]++; }
+      o.n++; o.k.alive++;
       if (c.alive) o.alive++;
-      o.bestDmg = Math.max(o.bestDmg, num(c.dmg) || 0); o.bestFrag = Math.max(o.bestFrag, num(c.frag) || 0);
+      if (r.won) o.wins++;
+      for (const [f] of STF) {
+        const v = num(c[f]); if (v == null) continue;
+        o[f] += v; o.k[f]++;
+        if (v > (o.best[f] ?? -1)) o.best[f] = v;
+        if (v > (rec[f]?.v ?? 0)) rec[f] = {v, pid: p.id, r};
+      }
     }
     return o;
   });
   const wl = done.filter(r => r.won != null), wins = wl.filter(r => r.won).length;
-  return {rows, wins, games: wl.length};
+  return {rows, wins, games: wl.length, rec};
 }
+const perB = (x, f) => x.k[f] ? x[f] / x.k[f] : 0;
 function statsHTML() {
-  const {rows, wins, games} = statsData();
+  const {rows, wins, games, rec} = statsData();
   if (!rows.some(x => x.n)) return '';
-  const per = (x, f) => x.k[f] ? x[f] / x.k[f] : 0;
-  const avg = (x, f) => x.k[f] ? fmt(per(x, f)) : '—';
-  const best = f => Math.max(...rows.map(x => per(x, f)));
-  const cellv = (x, f, txt) => `<div class="num ${x.k[f] && per(x, f) === best(f) && best(f) > 0 ? 'bst' : ''}">${txt}</div>`;
+  const sum = STMODE === 'sum';
+  const val = (x, f) => sum ? x[f] : perB(x, f);
+  const best = f => Math.max(...rows.map(x => x.k[f] ? val(x, f) : 0));
+  const cellv = (x, f, txt) => `<div class="num ${x.k[f] && val(x, f) === best(f) && best(f) > 0 ? 'bst' : ''}">${txt}</div>`;
+  const show = (x, f) => !x.k[f] ? '—' : f === 'frag' && !sum ? perB(x, f).toFixed(1) : fmt(val(x, f));
+  const medal = ['🥇', '🥈', '🥉'];
+  const top = STF.map(([f, i, n]) => {
+    const list = rows.filter(x => x.k[f]).sort((a, b) => b[f] - a[f]);
+    if (!list.length || !list[0][f]) return '';
+    const rc = rec[f];
+    return `<div class="tcard armor"><div class="tt">${i} ${n}</div>
+      ${list.map((x, k) => `<div class="tr ${k === 0 ? 'lead' : ''}"><span>${medal[k] || k + 1}</span><b>${esc(x.p.name)}</b><span class="tv">${fmt(x[f])}</span></div>`).join('')}
+      ${rc ? `<div class="trec">Рекорд за бой: <b>${fmt(rc.v)}</b> — ${esc(pName(rc.pid))} <span class="muted">(${esc(roundShort(rc.r))})</span></div>` : ''}</div>`;
+  }).join('');
   return `<h2>📊 Статистика</h2>
     ${games ? `<div class="wrate armor">🏆 Взвод: <b>${wins}</b> побед из ${games} · <b>${Math.round(wins / games * 100)}%</b> побед<div class="bar"><i style="width:${wins / games * 100}%"></i></div></div>` : ''}
+    <div class="stmode"><button class="small ${sum ? 'on' : ''}" data-stmode="sum">Всего за турнир</button><button class="small ${sum ? '' : 'on'}" data-stmode="avg">В среднем за бой</button></div>
     <div class="ltable armor stbl">
-      <div class="lt-row head st"><div>Танкист</div><div class="num">Боёв</div><div class="num">⭐ опыт</div><div class="num">💥 урон</div><div class="num">🧱 броня</div><div class="num">🔦 засвет</div><div class="num">💀 фраги</div><div class="num">❤️ выжил</div></div>
-      ${rows.map(x => `<div class="lt-row st"><div class="nm">${esc(x.p.name)}</div><div class="num">${x.n}</div>${cellv(x, 'exp', avg(x, 'exp'))}${cellv(x, 'dmg', avg(x, 'dmg'))}${cellv(x, 'blk', avg(x, 'blk'))}${cellv(x, 'spot', avg(x, 'spot'))}${cellv(x, 'frag', x.k.frag ? `${fmt(x.frag)} <small>(${per(x, 'frag').toFixed(1)}/бой)</small>` : '—')}${cellv(x, 'alive', x.n ? Math.round(x.alive / x.n * 100) + '%' : '—')}</div>`).join('')}
+      <div class="lt-row head st"><div>Танкист</div><div class="num">Боёв</div>${STF.map(([, i, n]) => `<div class="num">${i} ${n.toLowerCase()}</div>`).join('')}<div class="num">❤️ выжил</div></div>
+      ${rows.map(x => `<div class="lt-row st"><div class="nm">${esc(x.p.name)}</div><div class="num">${x.n}</div>${STF.map(([f]) => cellv(x, f, show(x, f))).join('')}${cellv(x, 'alive', x.n ? (sum ? `${x.alive} <small>(${Math.round(x.alive / x.n * 100)}%)</small>` : Math.round(x.alive / x.n * 100) + '%') : '—')}</div>`).join('')}
     </div>
-    <p class="muted" style="font-size:12px;margin:6px 0 0">Средние за бой по записанным боям. Подсвечен лучший в каждой графе.</p>`;
+    <p class="muted" style="font-size:12px;margin:6px 0 0">${sum ? 'Сумма по всем записанным боям.' : 'Среднее за бой по записанным боям.'} Подсвечен лучший в каждой графе.</p>
+    <h2>🏆 Топ</h2>
+    <div class="tops">${top}</div>`;
 }
 
 function titleHTML(name) {
@@ -1634,7 +1667,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -1643,6 +1676,7 @@ document.addEventListener('click', e => {
     pl.lastElementChild.querySelector('input').focus(); return;
   }
   if (t.dataset.act === 'delPlayer') { if ($('#plist').children.length > 1) { t.closest('.pi').remove(); renumber(); } return; }
+  if (t.dataset.stmode) { STMODE = t.dataset.stmode; try { localStorage.setItem('tank-stmode', STMODE); } catch (e) {} return render(); }
   if (t.dataset.act === 'report') return download(reportMD(), (S.name || 'turnir') + ' — отчёт.md', 'text/markdown');
   // player (?p=PIN)
   if (PIN && SEL) {
