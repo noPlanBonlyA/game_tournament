@@ -16,8 +16,12 @@
 const crypto = require('crypto');
 const TT = require('../cards.js');
 
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Upstash env names depend on how the store was connected (a custom prefix like STORAGE_ is possible)
+const envEnd = suffixes => { for (const sfx of suffixes) { const k = Object.keys(process.env).find(k => k.endsWith(sfx) && process.env[k]); if (k) return process.env[k]; } };
+const REDIS_URL = envEnd(['KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL', 'REDIS_REST_URL']);
+const REDIS_TOKEN = envEnd(['KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_REST_TOKEN']);
+// names only (never values) of env vars that look like storage, to explain a broken setup
+const storageEnvNames = () => Object.keys(process.env).filter(k => /REDIS|KV_|UPSTASH/.test(k)).sort();
 const KEY = 'tank-tournament-state';
 const CKEY = 'tank-tournament-cards';
 
@@ -232,7 +236,7 @@ async function adminAction(C, b) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!globalThis.__TT_MEM && (!REDIS_URL || !REDIS_TOKEN)) return res.status(500).json({error: 'storage not configured'});
+  if (!globalThis.__TT_MEM && (!REDIS_URL || !REDIS_TOKEN)) return res.status(500).json({error: 'storage not configured', found: storageEnvNames(), adminKeySet: !!process.env.ADMIN_KEY});
   const isAdmin = !!process.env.ADMIN_KEY && req.headers['x-admin-key'] === process.env.ADMIN_KEY;
   try {
     if (req.method === 'GET') {
