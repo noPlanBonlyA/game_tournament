@@ -1354,7 +1354,8 @@ async function playerAct(a, rid) {
 /* ---------------- admin: player links ---------------- */
 function linksHTML() {
   if (VIEW || !LINKS) return '';
-  if (!CV.pins) return `<div class="banner">Ссылки игроков появятся, когда сайт подключится к серверу.</div>`;
+  if (!API_OK) return `<div class="banner">⚠️ Сайт открыт без сервера (например, файлом с компьютера). Ссылки игроков работают только на сайте Vercel — открой адрес <b>…vercel.app/?admin</b>.</div>`;
+  if (!CV.pins) return `<div class="banner">🔒 Сервер не принял пароль ведущего, поэтому ссылок не видно. Пароль — значение <b>ADMIN_KEY</b> в Vercel → Settings → Environment Variables (после смены нужен Redeploy). <button class="small primary" data-act="rekey">Ввести пароль заново</button></div>`;
   return `<div class="links armor">${S.players.map(p => { const url = location.origin + location.pathname + '?p=' + CV.pins[p.id]; return `<div class="lk"><b>${esc(p.name)}</b><code>${esc(url)}</code><button class="small" data-copylink="${esc(url)}">📋 Копировать</button></div>`; }).join('')}
     <p class="muted" style="font-size:12px;margin:6px 0 0">Отправь каждому его ссылку лично: по ней видна его рука и там он выбирает карты. Код в ссылке — как пароль.</p></div>`;
 }
@@ -1686,6 +1687,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'links') { LINKS = !LINKS; syncPlayers(); render(); }
+  if (a === 'rekey') { adminKey(true); syncPlayers(); return; }
   if (a === 'edit') { EDITING = true; render(); }
   if (a === 'cancelEdit') { EDITING = false; render(); }
   if (a === 'export') {
