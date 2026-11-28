@@ -338,6 +338,15 @@ button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:760px){.lt-row.st{grid-template-columns:90px 40px repeat(6,70px);min-width:560px}}
 .stmode{display:flex;gap:6px;margin:0 0 10px}
 .tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.peek{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;margin:14px 0}
+.peek::before,.peek::after{display:none}
+div.peek:not(.armor){padding:0;justify-content:flex-end}
+.hls{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.hl{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start;padding:12px 14px 12px 20px}
+.hl::before,.hl::after{display:none}
+.hl .hi{font-size:26px;line-height:1.1}
+.hl .ht{font-family:"Russo One";color:var(--accent);text-transform:uppercase;letter-spacing:.5px;font-size:13px}
+.hl .hd{font-size:14px;color:#d7d3bd;margin-top:2px}
 .tcard{padding:12px 14px 10px 22px}
 .xin.jk.need{color:var(--accent)}
 .jkp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -925,29 +934,8 @@ function reportMD() {
   }
 
   // ----- highlights
-  const all = [];
-  for (const r of [...s1, ...s2, ...s3]) for (const p of S.players) { const x = R[r.id][p.id]; if (x) all.push({r, p, x}); }
-  if (all.length) {
-    L(`## 🔥 Яркие моменты`, '');
-    const maxBy = (arr, f) => arr.reduce((b, a) => f(a) > f(b) ? a : b);
-    const e = maxBy(all, a => a.x.exp);
-    L(`- 💥 **Самый мощный бой:** ${N(e.p.id)} — ${fmt(e.x.exp)} опыта (${md(roundName(e.r))})`);
-    const pt = maxBy(all, a => a.x.pts);
-    if (pt !== e) L(`- 🏅 **Больше всего очков за бой:** ${N(pt.p.id)} — ${fmt(pt.x.pts)} (${md(roundName(pt.r))})`);
-    const bw = bets.filter(b => b.st === 'win');
-    if (bw.length) { const b = maxBy(bw, a => a.x.base); L(`- 🎰 **Лучшая ставка:** ${N(b.p.id)}, «${md(roundName(b.r))}» — +${fmt(b.x.base)} очков сверху`); }
-    const bl = bets.filter(b => b.st === 'lose');
-    if (bl.length) { const b = maxBy(bl, a => a.x.base); L(`- 💀 **Самый болезненный провал:** ${N(b.p.id)}, «${md(roundName(b.r))}» — ставка обнулила ${fmt(b.x.base)} очков`); }
-    for (const c of S.categories.filter(c => c.unique)) {
-      const own = s2.filter(r => r.catId === c.id && R[r.id][r.chooser]).map(r => ({p: r.chooser, exp: R[r.id][r.chooser].exp}));
-      if (own.length) { const k = maxBy(own, a => a.exp); L(`- 👑 **Король класса «${md(c.name)}»:** ${N(k.p)} — ${fmt(k.exp)} опыта`); }
-    }
-    const lo = all.filter(a => a.x.exp > 0);
-    if (lo.length > 1) { const m = lo.reduce((b, a) => a.x.exp < b.x.exp ? a : b); L(`- 🥔 **Самый тихий бой:** ${N(m.p.id)} — ${fmt(m.x.exp)} опыта (${md(roundName(m.r))}). Бывает.`); }
-    const avg = S.players.map(p => { const xs = all.filter(a => a.p.id === p.id); return {p, v: xs.length ? xs.reduce((s, a) => s + a.x.exp, 0) / xs.length : 0}; });
-    const ac = maxBy(avg, a => a.v);
-    L(`- 📊 **Лучший средний опыт:** ${N(ac.p.id)} — ${fmt(ac.v)} за бой`, '');
-  }
+  const hl = highlights(N, md);
+  if (hl.length) L(`## 🔥 Яркие моменты`, '', ...hl.map(h => `- ${h.i} **${h.t}:** ${h.d}`), '');
 
   L(`---`, '', `*Отчёт сгенерирован ${new Date().toLocaleString('ru-RU')} · Правила: I ступень — опыт × уровень/10; II ступень — чистый опыт; карты: старт 5, +2 после каждого боя, до 2 за бой, тайный выбор; финал — бой на выбор ×${FINAL_X} (последнему ×2.5), без карт.*`, '');
   return out.join('\n');
@@ -1000,14 +988,121 @@ function renderRaw() {
     ${linksHTML()}${playerHTML()}
     <h2>Таблица лидеров</h2>
     <div id="board">${boardHTML(T)}</div>
+    ${PIN && !SHOWB ? peekHTML() : `${PIN ? '<div class="peek"><button class="small" data-act="showb">🙈 Скрыть бои и статистику</button></div>' : ''}
     ${statsHTML()}
     <div class="tabs">
       <button class="tab ${TAB===1?'on':''}" data-tab="1">Первая ступень</button>
       <button class="tab ${TAB===2?'on':''}" data-tab="2">Вторая ступень</button>
       <button class="tab final ${TAB===3?'on':''}" data-tab="3">🔥 Финал ×${FINAL_X}</button>
     </div>
-    ${TAB === 1 ? stage1HTML(R, T) : TAB === 2 ? stage2HTML(R, T) : stage3HTML(R, T)}
+    ${TAB === 1 ? stage1HTML(R, T) : TAB === 2 ? stage2HTML(R, T) : stage3HTML(R, T)}`}
   `;
+}
+
+// 🔥 bright moments of the tournament. nm(pid) formats a name, tx(text) escapes text (HTML or Markdown)
+function highlights(nm, tx) {
+  const {R} = compute();
+  const done = S.rounds.filter(r => r.closed && S.players.every(p => R[r.id][p.id])).sort((a, b) => (a.closedAt || 0) - (b.closedAt || 0));
+  if (!done.length) return [];
+  const out = [], add = (i, t, d) => out.push({i, t, d});
+  const rn = r => tx(roundShort(r));
+  const all = done.flatMap(r => S.players.map(p => ({r, p, x: R[r.id][p.id], c: r.r[p.id] || {}})));
+  const maxBy = (arr, f) => arr.reduce((b, a) => f(a) > f(b) ? a : b);
+  const minBy = (arr, f) => arr.reduce((b, a) => f(a) < f(b) ? a : b);
+  const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
+  const ic = x => x.cards.map(cIcon).join('');
+
+  // ----- single battles
+  const e = maxBy(all, a => a.x.exp);
+  add('💥', 'Самый мощный бой', `${nm(e.p.id)} — ${fmt(e.x.exp)} опыта (${rn(e.r)})`);
+  const pt = maxBy(all, a => a.x.pts);
+  if (pt !== e) add('🏅', 'Больше всего очков за бой', `${nm(pt.p.id)} — ${fmt(pt.x.pts)} (${rn(pt.r)})`);
+  const lo = all.filter(a => a.x.exp > 0);
+  if (lo.length > 1) { const m = minBy(lo, a => a.x.exp); add('🥔', 'Самый тихий бой', `${nm(m.p.id)} — ${fmt(m.x.exp)} опыта (${rn(m.r)}). Бывает.`); }
+  let photo = null, rout = null;
+  for (const r of done) {
+    const xs = S.players.map(p => ({p, v: R[r.id][p.id].exp})).sort((a, b) => b.v - a.v);
+    if (xs.length < 2) continue;
+    const gap = xs[0].v - xs[1].v, w = xs[xs.length - 1];
+    if (!photo || gap < photo.gap) photo = {r, a: xs[0].p, b: xs[1].p, gap};
+    if (w.v > 0 && (!rout || xs[0].v / w.v > rout.k)) rout = {r, a: xs[0].p, b: w.p, k: xs[0].v / w.v};
+  }
+  if (photo && photo.gap < 200) add('📸', 'Фотофиниш', `${nm(photo.a.id)} и ${nm(photo.b.id)} разошлись на ${fmt(photo.gap)} опыта (${rn(photo.r)})`);
+  if (rout && rout.k >= 2.5) add('📏', 'Разгром', `${nm(rout.a.id)} набил в ${rout.k.toFixed(1)} раза больше, чем ${nm(rout.b.id)} (${rn(rout.r)})`);
+
+  // ----- cards
+  const withCards = all.filter(a => a.x.cards.length).map(a => ({...a, g: a.x.pts - a.x.base}));
+  if (withCards.length) {
+    const b = maxBy(withCards, a => a.g); if (b.g > 0) add('🃏', 'Карты решили', `${nm(b.p.id)} — +${fmt(b.g)} очков сверху ${ic(b.x)} (${rn(b.r)})`);
+    const w = minBy(withCards, a => a.g); if (w.g < 0) add('💸', 'Карты не зашли', `${nm(w.p.id)} — ${fmt(w.g)} очков ${ic(w.x)} (${rn(w.r)})`);
+  }
+  const du = all.filter(a => a.x.duel && a.x.duel.w === a.p.id);
+  if (du.length) { const d = maxBy(du, a => a.x.duel.tr); add('⚔️', 'Самая кровавая дуэль', `${nm(d.x.duel.w)} забрал у ${nm(d.x.duel.l)} ${fmt(d.x.duel.tr)} очков (${rn(d.r)})`); }
+  const betW = all.filter(a => a.x.cards.some(c => c.id === 'bet' && c.cs === 'win')), betL = all.filter(a => a.x.cards.some(c => c.id === 'bet' && c.cs === 'lose'));
+  if (betW.length) { const b = maxBy(betW, a => a.x.base); add('🎰', 'Лучшая ставка', `${nm(b.p.id)} — +${fmt(b.x.base)} очков сверху (${rn(b.r)})`); }
+  if (betL.length) { const b = maxBy(betL, a => a.x.base); add('🤡', 'Ставка-провал', `${nm(b.p.id)} — сгорело ${fmt(b.x.base)} очков (${rn(b.r)})`); }
+  const count = f => { const m = {}; for (const a of all) for (const c of a.x.cards) { const k = f(a, c); if (k) m[k] = (m[k] || 0) + 1; } const t = Object.entries(m).sort((x, y) => y[1] - x[1])[0]; return t && {pid: t[0], n: t[1]}; };
+  const tgt = count((a, c) => ATTACK.includes(c.id) && c.tgt);
+  if (tgt) add('🎯', 'Главная мишень', `на ${nm(tgt.pid)} сыграли ${tgt.n} ${pl(tgt.n, 'атаку', 'атаки', 'атак')}`);
+  const atk = count((a, c) => ATTACK.includes(c.id) && a.p.id);
+  if (atk && atk.n >= 2) add('😈', 'Главный агрессор', `${nm(atk.pid)} — ${atk.n} ${pl(atk.n, 'атака', 'атаки', 'атак')} на соперников`);
+  const mir = count((a, c) => c.id === 'mirror' && c.cs === 'win' && a.p.id);
+  if (mir) add('🪞', 'Бумеранг', `${nm(mir.pid)} развернул ${mir.n} ${pl(mir.n, 'атаку', 'атаки', 'атак')} обратно`);
+  const luck = S.players.map(p => { const cs = all.filter(a => a.p.id === p.id).flatMap(a => a.x.cards).filter(c => c.cs === 'win' || c.cs === 'lose'); return {p, n: cs.length, k: cs.length ? cs.filter(c => c.cs === 'win').length / cs.length : 0}; }).filter(x => x.n >= 3);
+  if (luck.length > 1) {
+    const b = maxBy(luck, x => x.k), w = minBy(luck, x => x.k);
+    if (b.k > w.k) { add('🎴', 'Шулер турнира', `у ${nm(b.p.id)} сработало ${Math.round(b.k * 100)}% карт`); add('🙈', 'Карты не идут', `у ${nm(w.p.id)} сработало только ${Math.round(w.k * 100)}% карт`); }
+  }
+
+  // ----- the race
+  const run = Object.fromEntries(S.players.map(p => [p.id, 0])), lead = {}, ranks = [];
+  let streak = {pid: null, n: 0}, bestStreak = {n: 0}; const tops = {};
+  for (const r of done) {
+    for (const p of S.players) run[p.id] += R[r.id][p.id].pts;
+    const order = [...S.players].sort((a, b) => run[b.id] - run[a.id]);
+    ranks.push({r, order: order.map(p => p.id)});
+    if (run[order[0].id] > (run[order[1]?.id] ?? -Infinity)) lead[order[0].id] = (lead[order[0].id] || 0) + 1;
+    const best = maxBy(S.players, p => R[r.id][p.id].exp).id;
+    tops[best] = (tops[best] || 0) + 1;
+    streak = streak.pid === best ? {pid: best, n: streak.n + 1} : {pid: best, n: 1};
+    if (streak.n > bestStreak.n) bestStreak = {...streak};
+  }
+  const tp = Object.entries(tops).sort((a, b) => b[1] - a[1])[0];
+  if (tp && done.length >= 3) add('👑', 'Тащер турнира', `${nm(tp[0])} — лучший по опыту в ${tp[1]} ${pl(tp[1], 'бою', 'боях', 'боях')} из ${done.length}`);
+  if (bestStreak.n >= 2) add('🔥', 'Серия', `${nm(bestStreak.pid)} был лучшим по опыту ${bestStreak.n} ${pl(bestStreak.n, 'бой', 'боя', 'боёв')} подряд`);
+  const ld = Object.entries(lead).sort((a, b) => b[1] - a[1])[0];
+  if (ld && done.length >= 3) add('⏱️', 'Дольше всех лидер', `${nm(ld[0])} — на первом месте после ${ld[1]} ${pl(ld[1], 'боя', 'боёв', 'боёв')} из ${done.length}`);
+  if (ranks.length >= 3 && S.players.length >= 2) {
+    const now = ranks[ranks.length - 1].order[0], lastAt = ranks.slice(1, -1).find(x => x.order[x.order.length - 1] === now);
+    if (lastAt) add('🚀', 'Камбэк', `${nm(now)} был последним после боя «${rn(lastAt.r)}», а теперь на первом месте`);
+    const swaps = ranks.filter((x, i) => i && x.order[0] !== ranks[i - 1].order[0]).length;
+    if (swaps >= 2) add('🔄', 'Гонка', `лидер менялся ${swaps} ${pl(swaps, 'раз', 'раза', 'раз')}`);
+  }
+
+  // ----- players
+  const stab = S.players.map(p => { const v = all.filter(a => a.p.id === p.id).map(a => a.x.exp); const m = v.reduce((x, y) => x + y, 0) / (v.length || 1); const sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / (v.length || 1)); return {p, n: v.length, m, cv: m ? sd / m : 9}; }).filter(x => x.n >= 3);
+  if (stab.length > 1) { const s0 = minBy(stab, x => x.cv); add('📊', 'Самый стабильный', `${nm(s0.p.id)} — почти всегда около ${fmt(s0.m)} опыта`); }
+  const surv = S.players.map(p => { const xs = all.filter(a => a.p.id === p.id); return {p, n: xs.length, a: xs.filter(a => a.c.alive).length}; }).filter(x => x.n);
+  if (surv.some(x => x.a)) {
+    const b = maxBy(surv, x => x.a / x.n), w = minBy(surv, x => x.a / x.n);
+    add('❤️', 'Бессмертный', `${nm(b.p.id)} — выжил в ${b.a} из ${b.n} ${pl(b.n, 'боя', 'боёв', 'боёв')}`);
+    if (w !== b && w.a / w.n < b.a / b.n) add('⚰️', 'Первым в ангар', `${nm(w.p.id)} — выжил только в ${w.a} из ${w.n}`);
+  }
+  for (const c of S.categories.filter(c => c.unique)) {
+    const own = done.filter(r => r.catId === c.id).map(r => ({p: r.chooser, exp: R[r.id][r.chooser].exp}));
+    if (own.length > 1) { const k = maxBy(own, a => a.exp); add('🎖️', `Король класса «${tx(c.name)}»`, `${nm(k.p)} — ${fmt(k.exp)} опыта`); }
+  }
+  // ----- platoon
+  let ws = 0, wsBest = 0, ls = 0, lsBest = 0;
+  for (const r of done) { if (r.won === true) { ws++; ls = 0; } else if (r.won === false) { ls++; ws = 0; } wsBest = Math.max(wsBest, ws); lsBest = Math.max(lsBest, ls); }
+  if (wsBest >= 2) add('🏆', 'Победная серия взвода', `${wsBest} ${pl(wsBest, 'победа', 'победы', 'побед')} подряд`);
+  if (lsBest >= 3) add('🌧️', 'Чёрная полоса', `${lsBest} ${pl(lsBest, 'поражение', 'поражения', 'поражений')} подряд. Балансер, ну ты чего`);
+  return out;
+}
+function highlightsHTML() {
+  const h = highlights(id => `<b>${esc(pName(id))}</b>`, esc);
+  if (!h.length) return '';
+  return `<h2>🔥 Яркие моменты</h2><div class="hls">${h.map(x => `<div class="hl armor"><div class="hi">${x.i}</div><div><div class="ht">${x.t}</div><div class="hd">${x.d}</div></div></div>`).join('')}</div>`;
 }
 
 // per-player numbers over all recorded battles
@@ -1062,7 +1157,19 @@ function statsHTML() {
     </div>
     <p class="muted" style="font-size:12px;margin:6px 0 0">${sum ? 'Сумма по всем записанным боям.' : 'Среднее за бой по записанным боям.'} Подсвечен лучший в каждой графе.</p>
     <h2>🏆 Топ</h2>
-    <div class="tops">${top}</div>`;
+    <div class="tops">${top}</div>
+    ${highlightsHTML()}`;
+}
+
+// player page: battles and stats stay hidden unless asked for, so nothing distracts from entering cards/stats
+let SHOWB = (() => { try { return localStorage.getItem('tank-showb') === '1'; } catch (e) { return false; } })();
+function peekHTML() {
+  const r = S.rounds.find(x => x.id === S.current && !x.closed);
+  const ph = r ? {picking: '🃏 выбирают карты', spy: '🕵️ шпион подглядывает', battle: '⚔️ бой идёт', revealed: '🎴 карты вскрыты', idle: 'готовимся', none: 'финал ×2'}[phase(r)] : '';
+  const done = S.rounds.filter(x => x.closed).length;
+  return `<div class="peek armor">
+    <span>${r ? `▶ Сейчас: <b>${STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень'} · ${esc(roundShort(r))}</b> — ${ph}` : `Записано боёв: <b>${done}</b> из ${S.rounds.length}`}</span>
+    <button class="small" data-act="showb">📺 Показать бои и статистику</button></div>`;
 }
 
 function titleHTML(name) {
@@ -1711,6 +1818,13 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.act === 'delPlayer') { if ($('#plist').children.length > 1) { t.closest('.pi').remove(); renumber(); } return; }
   if (t.dataset.stmode) { STMODE = t.dataset.stmode; try { localStorage.setItem('tank-stmode', STMODE); } catch (e) {} return render(); }
+  if (t.dataset.act === 'showb') {
+    SHOWB = !SHOWB; try { localStorage.setItem('tank-showb', SHOWB ? '1' : '0'); } catch (e) {}
+    if (SHOWB) { const cur = S.rounds.find(x => x.id === S.current); if (cur) TAB = cur.stage; }
+    render();
+    if (SHOWB) document.querySelector(`[data-card="${S.current}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
   if (t.dataset.act === 'report') return download(reportMD(), (S.name || 'turnir') + ' — отчёт.md', 'text/markdown');
   // player (?p=PIN)
   if (PIN && SEL) {
