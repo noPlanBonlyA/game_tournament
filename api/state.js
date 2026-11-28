@@ -12,6 +12,7 @@
 //   r:<rid>        {stage, started, revealed, steals: [], copies: {pid: {id, tgt}}}
 //   p:<rid>:<pid>  {cards: [{id, tgt}], ready, spyDone}
 //   ev:<key>       {key, rid, pid, card, why}       extra cards: 🔁 returns, 🩹 lift joker
+//   s:<rid>:<pid>  {exp, dmg, blk, spot, frag, alive, at}  battle stats a player sent himself
 const crypto = require('crypto');
 const TT = require('../cards.js');
 
@@ -46,7 +47,7 @@ const hset = (field, val) => redis(['HSET', CKEY, field, JSON.stringify(val)]);
 
 async function loadCards() {
   const flat = (await redis(['HGETALL', CKEY])) || [];
-  const C = {players: {}, draw: {1: 0, 2: 0, open2: false}, rounds: {}, picks: {}, events: []};
+  const C = {players: {}, draw: {1: 0, 2: 0, open2: false}, rounds: {}, picks: {}, events: [], stats: {}};
   for (let i = 0; i < flat.length; i += 2) {
     const f = flat[i], v = JSON.parse(flat[i + 1]);
     if (f === 'players') C.players = v;
@@ -54,6 +55,7 @@ async function loadCards() {
     else if (f.startsWith('r:')) C.rounds[f.slice(2)] = v;
     else if (f.startsWith('p:')) C.picks[f.slice(2)] = v;
     else if (f.startsWith('ev:')) C.events.push(v);
+    else if (f.startsWith('s:')) { const [, rid, pid] = f.split(':'); (C.stats[rid] ||= {})[pid] = v; }
   }
   return C;
 }
@@ -111,6 +113,7 @@ function view(C, who) {
   }
   for (const p of ids) v.hands[p] = handOf(C, p).length;
   v.draw = C.draw;
+  v.stats = C.stats;
   if (who.pid) {
     const me = who.pid;
     v.me = {pid: me, hand: handOf(C, me), picks: {}, spy: {}};
@@ -253,6 +256,23 @@ module.exports = async (req, res) => {
       const pick = {cards, ready: ph === 'spy' ? true : !!body.ready, spyDone: ph === 'spy' ? !!body.ready : false};
       await hset('p:' + rid + ':' + pid, pick);
       C.picks[rid + ':' + pid] = pick;
+      return res.status(200).json({ok: true, cards: view(C, {pid})});
+    }
+
+    if (body.pin && body.action === 'stats') {
+      const C = await loadCards();
+      const pid = pids(C).find(p => C.players[p].pin === String(body.pin));
+      if (!pid) return res.status(401).json({error: 'неверный код игрока'});
+      const rid = String(body.rid || '').slice(0, 40), v = body.vals || {}, out = {at: Date.now()};
+      for (const f of ['exp', 'dmg', 'blk', 'spot', 'frag']) {
+        const n = v[f] === '' || v[f] == null ? null : Number(String(v[f]).replace(',', '.'));
+        if (n != null && !(isFinite(n) && n >= 0 && n < 1e6)) return res.status(400).json({error: 'странное число: ' + f});
+        out[f] = n == null ? '' : String(Math.round(n));
+      }
+      if (out.exp === '') return res.status(400).json({error: 'впиши опыт'});
+      out.alive = !!v.alive;
+      await hset('s:' + rid + ':' + pid, out);
+      (C.stats[rid] ||= {})[pid] = out;
       return res.status(200).json({ok: true, cards: view(C, {pid})});
     }
 

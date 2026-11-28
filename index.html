@@ -310,6 +310,31 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .selc .tg{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
 .spyv{background:#1d1230;border:1px solid #6a44a0;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13px}
 .pk-b{display:flex;gap:10px;align-items:center;margin-top:10px}
+/* stats */
+.xin.need input{border-color:var(--accent)}
+.xin input[type=number]{width:92px}
+.stl{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tag.sub{background:#1e2f42;color:var(--pend)}
+.tag.lost{background:#3a1510;color:var(--lose)}
+.tag.nowt{background:#2b2410;color:var(--accent);animation:pulse 1.6s infinite}
+.round.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 24px rgba(242,176,30,.18),0 6px 18px rgba(0,0,0,.45)}
+.wl{display:inline-flex;gap:4px}
+.wl button.on{border-color:var(--win);color:var(--win);background:#1f3318}
+.wl button.on.lost{border-color:var(--lose);color:var(--lose);background:#3a1510}
+.nextb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px 12px 26px;margin:0 0 14px;border-color:var(--accent)}
+.nextb::before,.nextb::after{display:none}
+.sform{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;align-items:end}
+.sform label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.sform label.bet{display:flex;align-items:center;padding-bottom:10px}
+.sform input[type=number]{max-width:none}
+.wrate{padding:12px 16px 12px 26px;margin-bottom:10px}
+.wrate::before,.wrate::after{display:none}
+.lt-row.st{grid-template-columns:minmax(90px,1.3fr) 50px repeat(6,minmax(60px,1fr));padding:10px 16px}
+.lt-row.st .nm{font-size:15px}
+.lt-row.st .num small{color:var(--muted);font-size:11px}
+.lt-row.st .bst{color:var(--accent);font-weight:700}
+.stbl{overflow-x:auto}
+@media (max-width:760px){.lt-row.st{grid-template-columns:90px 40px repeat(6,70px);min-width:560px}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 .sync{position:fixed;right:12px;bottom:12px;z-index:5;font-size:12px;padding:6px 12px;border-radius:99px;background:#1a1d15;border:1px solid var(--line);color:var(--muted);box-shadow:0 4px 12px rgba(0,0,0,.5)}
@@ -421,7 +446,7 @@ async function api(body) {
   try {
     const r = await fetch('/api/state', {method: 'POST', headers: {'Content-Type': 'application/json', ...(VIEW ? {} : {'x-admin-key': adminKey()})}, body: JSON.stringify(PIN && VIEW ? {...body, pin: PIN} : body)});
     const j = await r.json().catch(() => ({}));
-    if (j.cards) setCV(j.cards);
+    if (j.cards) { setCV(j.cards); mergeStats(); }
     if (r.status === 401 && !VIEW) { try { localStorage.removeItem(AKEY); } catch (e) {} setSync('auth'); }
     if (!r.ok) { toast('⚠️ ' + (j.error || 'ошибка сервера')); render(); return null; }
     return j;
@@ -435,7 +460,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (PENDING && !t
 function startPolling() {
   setInterval(async () => {
     try {
-      const j = await fetchRemote(); let ch = setCV(j.cards);
+      const j = await fetchRemote(); let ch = setCV(j.cards); if (mergeStats()) ch = true;
       if (VIEW) {
         setSync('live');
         const str = JSON.stringify(j.state);
@@ -634,7 +659,7 @@ function calcRound(r, ctx = {}) {
       if (st === 'win') yes(pid, c, '🎰 ×2', 2); else if (st === 'lose') { m(pid, '🎰 ×0', 'lose', 0); ok(c, 'lose'); } else { m(pid, '🎰 ⏳', 'pend'); ok(c, 'pending'); }
     }
     else if (k === 'turtle') C[pid].alive ? yes(pid, c, '🐢 +50%', 1.5) : no(pid, c, '🐢 не выжил');
-    else if (k === 'nav') C[pid].won ? yes(pid, c, '🧭 победа +50%', 1.5) : no(pid, c, '🧭 бой не выигран');
+    else if (k === 'nav') (r.won ?? C[pid].won) ? yes(pid, c, '🧭 победа +50%', 1.5) : no(pid, c, '🧭 бой не выигран');
     else if (k === 'master') C[pid].master ? yes(pid, c, '🎖️ Мастер ×2', 2) : no(pid, c, '🎖️ без знака');
     else if (k === 'stab') { if (!known) ok(c, 'pending'); else if (last(pid)) no(pid, c, '📈 последний'); else yes(pid, c, '📈 +30%', 1.3); }
     else if (STATS.includes(k)) {
@@ -862,6 +887,26 @@ function reportMD() {
     L(`Карт в руке сейчас: ${S.players.map(p => `${N(p.id)} — ${CV.hands?.[p.id] ?? '?'}`).join(' · ')}`, '');
   }
 
+  // ----- stats
+  const sd = statsData();
+  if (sd.rows.some(x => x.n)) {
+    L(`## 📊 Статистика`, '');
+    if (sd.games) L(`🏆 **Взвод:** ${sd.wins} побед из ${sd.games} (${Math.round(sd.wins / sd.games * 100)}%)`, '');
+    L(`| Танкист | Боёв | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|---:|`);
+    const a = (x, f) => x.k[f] ? fmt(x[f] / x.k[f]) : '—';
+    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${x.n} | ${a(x, 'exp')} | ${a(x, 'dmg')} | ${a(x, 'blk')} | ${a(x, 'spot')} | ${x.k.frag ? x.frag : '—'} | ${x.n ? Math.round(x.alive / x.n * 100) + '%' : '—'} |`);
+    L('', `*Средние за бой; фраги — всего за турнир.*`, '');
+    const md1 = sd.rows.reduce((b, x) => x.bestDmg > b.bestDmg ? x : b), mf = sd.rows.reduce((b, x) => x.bestFrag > b.bestFrag ? x : b);
+    if (md1.bestDmg) L(`- 💥 **Рекорд урона за бой:** ${N(md1.p.id)} — ${fmt(md1.bestDmg)}`);
+    if (mf.bestFrag) L(`- 💀 **Рекорд фрагов за бой:** ${N(mf.p.id)} — ${mf.bestFrag}`);
+    const pr = (x, f) => x.k[f] ? x[f] / x.k[f] : 0;
+    const tk = sd.rows.reduce((b, x) => pr(x, 'blk') > pr(b, 'blk') ? x : b);
+    if (tk.blk) L(`- 🧱 **Главная стена:** ${N(tk.p.id)} — ${fmt(pr(tk, 'blk'))} заблокировано в среднем`);
+    const sp = sd.rows.reduce((b, x) => pr(x, 'spot') > pr(b, 'spot') ? x : b);
+    if (sp.spot) L(`- 🔦 **Глаза взвода:** ${N(sp.p.id)} — ${fmt(pr(sp, 'spot'))} урона по засвету в среднем`);
+    L('');
+  }
+
   // ----- highlights
   const all = [];
   for (const r of [...s1, ...s2, ...s3]) for (const p of S.players) { const x = R[r.id][p.id]; if (x) all.push({r, p, x}); }
@@ -938,6 +983,7 @@ function renderRaw() {
     ${linksHTML()}${playerHTML()}
     <h2>Таблица лидеров</h2>
     <div id="board">${boardHTML(T)}</div>
+    ${statsHTML()}
     <div class="tabs">
       <button class="tab ${TAB===1?'on':''}" data-tab="1">Первая ступень</button>
       <button class="tab ${TAB===2?'on':''}" data-tab="2">Вторая ступень</button>
@@ -945,6 +991,39 @@ function renderRaw() {
     </div>
     ${TAB === 1 ? stage1HTML(R, T) : TAB === 2 ? stage2HTML(R, T) : stage3HTML(R, T)}
   `;
+}
+
+// per-player numbers over all recorded battles
+function statsData() {
+  const done = S.rounds.filter(r => r.closed);
+  const rows = S.players.map(p => {
+    const o = {p, n: 0, exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0, bestDmg: 0, bestFrag: 0, k: {exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0}};
+    for (const r of done) {
+      const c = r.r[p.id]; if (!c || num(c.exp) == null) continue;
+      o.n++; o.exp += num(c.exp); o.k.exp++; o.k.alive++;
+      for (const f of ['dmg', 'blk', 'spot', 'frag']) if (num(c[f]) != null) { o[f] += num(c[f]); o.k[f]++; }
+      if (c.alive) o.alive++;
+      o.bestDmg = Math.max(o.bestDmg, num(c.dmg) || 0); o.bestFrag = Math.max(o.bestFrag, num(c.frag) || 0);
+    }
+    return o;
+  });
+  const wl = done.filter(r => r.won != null), wins = wl.filter(r => r.won).length;
+  return {rows, wins, games: wl.length};
+}
+function statsHTML() {
+  const {rows, wins, games} = statsData();
+  if (!rows.some(x => x.n)) return '';
+  const per = (x, f) => x.k[f] ? x[f] / x.k[f] : 0;
+  const avg = (x, f) => x.k[f] ? fmt(per(x, f)) : '—';
+  const best = f => Math.max(...rows.map(x => per(x, f)));
+  const cellv = (x, f, txt) => `<div class="num ${x.k[f] && per(x, f) === best(f) && best(f) > 0 ? 'bst' : ''}">${txt}</div>`;
+  return `<h2>📊 Статистика</h2>
+    ${games ? `<div class="wrate armor">🏆 Взвод: <b>${wins}</b> побед из ${games} · <b>${Math.round(wins / games * 100)}%</b> побед<div class="bar"><i style="width:${wins / games * 100}%"></i></div></div>` : ''}
+    <div class="ltable armor stbl">
+      <div class="lt-row head st"><div>Танкист</div><div class="num">Боёв</div><div class="num">⭐ опыт</div><div class="num">💥 урон</div><div class="num">🧱 броня</div><div class="num">🔦 засвет</div><div class="num">💀 фраги</div><div class="num">❤️ выжил</div></div>
+      ${rows.map(x => `<div class="lt-row st"><div class="nm">${esc(x.p.name)}</div><div class="num">${x.n}</div>${cellv(x, 'exp', avg(x, 'exp'))}${cellv(x, 'dmg', avg(x, 'dmg'))}${cellv(x, 'blk', avg(x, 'blk'))}${cellv(x, 'spot', avg(x, 'spot'))}${cellv(x, 'frag', x.k.frag ? `${fmt(x.frag)} <small>(${per(x, 'frag').toFixed(1)}/бой)</small>` : '—')}${cellv(x, 'alive', x.n ? Math.round(x.alive / x.n * 100) + '%' : '—')}</div>`).join('')}
+    </div>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Средние за бой по записанным боям. Подсвечен лучший в каждой графе.</p>`;
 }
 
 function titleHTML(name) {
@@ -1054,7 +1133,8 @@ function attackLog(r) {
 }
 
 function adminCtl(r) {
-  if (VIEW || r.stage === 3 || !API_OK) return '';
+  if (VIEW) return '';
+  if (r.stage === 3 || !API_OK) return S.current === r.id ? '' : `<button class="small" data-now="${r.id}" title="Игроки увидят у себя форму статистики для этого боя">▶ Играем этот бой</button>`;
   const v = cv(r), ph = phase(r);
   const cancel = `<button class="small ghost" data-cact="cancel" data-rid="${r.id}" title="Сбросить карты этого боя — они вернутся игрокам в руки">✕ сбросить карты</button>`;
   if (ph === 'idle') return `<button class="small" data-cact="start" data-rid="${r.id}" data-stage="${r.stage}">🃏 Начать приём карт</button>`;
@@ -1063,19 +1143,20 @@ function adminCtl(r) {
   return `<button class="small ghost" data-cact="unreveal" data-rid="${r.id}" title="Перевернуть карты обратно (если ошиблись с опытом)">↩︎ скрыть карты</button>`;
 }
 function footHint(r) {
-  if (r.stage === 3) return 'Enter — следующее поле';
+  if (r.stage === 3) return S.current === r.id ? 'Игроки впишут статистику у себя · Enter — следующее поле' : 'Enter — следующее поле';
   return {idle: API_OK ? 'Перед боем: «Начать приём карт» — игроки выберут карты у себя' : 'Карты работают только на сайте с сервером',
     picking: 'Игроки выбирают карты по своим ссылкам…', spy: 'Шпион подглядывает и может поменять карту…',
     battle: 'В бой! После боя введи опыт и вскрой карты', revealed: 'Допиши статистику, если просят, и запиши бой'}[phase(r)];
 }
 
 const needsOf = r => { const E = tableOf(r); return STATS.filter(f => S.players.some(p => E[p.id].some(c => c.id === f))); };
+const SF = [['dmg', '💥', 'урон'], ['blk', '🧱', 'броня'], ['spot', '🔦', 'засвет'], ['frag', '💀', 'фраги']];
+const subOf = (r, pid) => CV.stats?.[r.id]?.[pid];
 function xrowHTML(r, p) {
-  const c = cell(r, p.id), parts = [], mine = tableOf(r)[p.id], dis = VIEW ? 'disabled' : '';
-  for (const f of needsOf(r)) parts.push(`<label class="xin">${CARDS[f].i} ${CARDS[f].stat}<input type="number" inputmode="numeric" value="${esc(c[f] ?? '')}" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${dis}></label>`);
+  const c = cell(r, p.id), parts = [], mine = tableOf(r)[p.id], dis = VIEW ? 'disabled' : '', need = needsOf(r);
+  for (const [f, i, n] of SF) parts.push(`<label class="xin ${need.includes(f) ? 'need' : ''}" title="${n}${need.includes(f) ? ' — нужно для карты' : ''}">${i}<input type="number" inputmode="numeric" placeholder="${n}" value="${esc(c[f] ?? '')}" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${dis}></label>`);
   const box = (f, t) => parts.push(`<label class="bet"><input type="checkbox" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${c[f] ? 'checked' : ''} ${dis}> ${t}</label>`);
-  if (mine.some(x => x.id === 'nav')) box('won', '🏆 бой выигран');
-  if (mine.some(x => x.id === 'turtle')) box('alive', '🐢 выжил до конца');
+  box('alive', '❤️ выжил');
   if (mine.some(x => x.id === 'master')) box('master', '🎖️ знак «Мастер» / I степени');
   if (!VIEW && mine.some(x => x.joker)) {
     const j = cv(r).copies?.[p.id];
@@ -1083,7 +1164,17 @@ function xrowHTML(r, p) {
     parts.push(`<label class="xin">🃏 Джокер копирует <select data-copy="${r.id}:${p.id}"><option value="">— выбери —</option>${ids.map(id => `<option value="${id}" ${j?.id === id ? 'selected' : ''}>${CARDS[id].i} ${CARDS[id].n}</option>`).join('')}</select></label>`);
     if (j && CARDS[j.id].target) parts.push(`<label class="xin">против <select data-copytgt="${r.id}:${p.id}">${S.players.filter(o => o.id !== p.id).map(o => `<option value="${o.id}" ${j.tgt === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`);
   }
-  return parts.length ? `<div class="xrow">${parts.join('')}</div>` : '';
+  return `<div class="xrow">${parts.join('')}</div>`;
+}
+function statLine(r, p) {
+  const c = r.r[p.id] || {}, out = SF.filter(([f]) => num(c[f]) != null).map(([f, i]) => `${i}${fmt(num(c[f]))}`);
+  if (c.alive) out.push('❤️');
+  return out.length ? `<span class="stl">${out.join(' · ')}</span>` : '';
+}
+const subMark = (r, p) => subOf(r, p.id) ? '<span class="tag sub" title="Игрок сам отправил статистику">📱</span>' : '';
+function wonCtl(r) {
+  if (VIEW) return r.won === true ? '<span class="tag ok">🏆 победа</span>' : r.won === false ? '<span class="tag lost">💀 поражение</span>' : '';
+  return `<span class="wl"><button class="small ${r.won === true ? 'on' : ''}" data-rwon="${r.id}:1" title="Взвод победил">🏆</button><button class="small ${r.won === false ? 'on lost' : ''}" data-rwon="${r.id}:0" title="Взвод проиграл">💀</button></span>`;
 }
 
 function isPlayed(r) {
@@ -1115,12 +1206,12 @@ function roundCard(r, R, T, title, extra = '') {
     const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).sort((a, b) => b.x.pts - a.x.pts || b.x.exp - a.x.exp);
     return `
       <div class="round armor closed" data-card="${r.id}">
-        <div class="rhead"><h3>${title}</h3><span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${openBanner(r)}${attackLog(r)}
+        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${openBanner(r)}${attackLog(r)}
         <div class="sum">${xs.map((o, i) => `
           <div class="sp ${i === 0 ? 'top' : ''}">
             <span class="m">${['🥇','🥈','🥉'][i] || i + 1}</span>
             <span class="n">${esc(o.p.name)}${o.p.id === r.chooser && c?.unique ? ` <small>(на ${esc(c.name)})</small>` : ''}</span>
-            <span class="e">${o.x.cards.map(k => chip(k)).join(' ')} ${fmt(o.x.exp)} опыта${modsHTML(o.x)}</span>
+            <span class="e">${o.x.cards.map(k => chip(k)).join(' ')} ${fmt(o.x.exp)} опыта${modsHTML(o.x)}${statLine(r, o.p)}</span>
             <b>${fmt(o.x.pts)}</b>
           </div>`).join('')}</div>
         ${retHTML(r, R)}
@@ -1128,12 +1219,12 @@ function roundCard(r, R, T, title, extra = '') {
       </div>`;
   }
   return `
-    <div class="round armor" data-card="${r.id}">
-      <div class="rhead"><h3>${title}</h3>${phaseTag(r)}${extra}</div>${openBanner(r)}${attackLog(r)}
+    <div class="round armor ${S.current === r.id ? 'now' : ''}" data-card="${r.id}">
+      <div class="rhead"><h3>${title}</h3>${S.current === r.id ? '<span class="tag nowt">▶ сейчас</span>' : ''}${phaseTag(r)}${extra}${wonCtl(r)}</div>${openBanner(r)}${attackLog(r)}
       <div class="prow s2 head"><div>Игрок</div><div>Опыт</div><div>${r.stage === 3 ? '' : 'Карты'}</div><div class="pts">Очки</div></div>
       ${S.players.map((p, k) => { const cl = cell(r, p.id); return `
         <div class="prow s2">
-          <div class="pname">${esc(p.name)}${(c || r.stage === 3) && p.id === r.chooser ? `<span class="tag">${c?.unique ? 'на ' + esc(c.name) : 'выбирал'}</span>` : ''}</div>
+          <div class="pname">${esc(p.name)}${(c || r.stage === 3) && p.id === r.chooser ? `<span class="tag">${c?.unique ? 'на ' + esc(c.name) : 'выбирал'}</span>` : ''}${subMark(r, p)}</div>
           <input type="number" inputmode="numeric" placeholder="опыт" value="${esc(cl.exp)}" data-rid="${r.id}" data-pid="${p.id}" data-f="exp" ${VIEW?'disabled':''}>
           <div class="cslot">${cardCol(r, p, R[r.id][p.id], k)}</div>
           <div class="pts" data-out="${r.id}:${p.id}">${ptsHTML(R[r.id][p.id], r.stage)}</div>
@@ -1178,7 +1269,8 @@ function playerHTML() {
   const choosing = live.some(r => (phase(r) === 'picking' && !me.picks[r.id]?.ready) || me.spy?.[r.id]);
   return `<section class="me armor">
     <div class="me-h"><span class="kicker">Ты играешь за</span> <b>${esc(pName(me.pid))}</b> <span class="cleft">🃏 ${me.hand.length} в руке</span></div>
-    ${live.map(r => pickRoundHTML(r, me)).join('') || '<p class="muted">Сейчас выбирать нечего — ведущий откроет приём карт перед боем.</p>'}
+    ${live.map(r => pickRoundHTML(r, me)).join('')}${statFormHTML(me)}
+    ${live.length || S.rounds.some(r => r.id === S.current && !r.closed) ? '' : '<p class="muted">Сейчас ничего не нужно — ведущий откроет следующий бой.</p>'}
     ${choosing ? '' : `<div class="hand-l">Твоя рука <span class="muted">· ${nextDrawHint()}</span></div>
     <div class="bhand">${groups(me.hand).map(([id, n]) => bigCard(id, n, 'disabled')).join('') || '<span class="muted">пусто</span>'}</div>`}
   </section>`;
@@ -1206,6 +1298,46 @@ function pickRoundHTML(r, me) {
     <div class="pk-b"><button class="primary" data-pact="ready" data-rid="${r.id}" ${ready ? '' : 'disabled'}>🔒 ${spy ? 'Подтвердить' : SEL.cards.length ? 'Готов' : 'Пас'}</button>${ready ? '' : '<span class="muted">выбери соперника для карты</span>'}</div>
   </div>`;
 }
+// after the battle each player types his own numbers from the results screen
+let DRAFT = {}; // {rid: {field: value}} — unsent input survives page refreshes
+function statFormHTML(me) {
+  const r = S.rounds.find(x => x.id === S.current && !x.closed);
+  if (!r || ['picking', 'spy'].includes(phase(r))) return '';
+  const sub = subOf(r, me.pid), c = r.r[me.pid] || {}, d = DRAFT[r.id] || {};
+  const v = f => d[f] ?? sub?.[f] ?? c[f] ?? '';
+  return `<div class="pk"><div class="pk-t">📝 Моя статистика · ${STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень'} · ${esc(roundShort(r))}</div>
+    <div class="sform">${[['exp', '⭐', 'опыт'], ...SF].map(([f, i, n]) => `<label>${i} ${n}<input type="number" inputmode="numeric" data-sf="${f}" data-rid="${r.id}" value="${esc(v(f))}"></label>`).join('')}
+      <label class="bet"><input type="checkbox" data-sf="alive" data-rid="${r.id}" ${v('alive') ? 'checked' : ''}> ❤️ выжил до конца</label></div>
+    <div class="pk-b"><button class="primary" data-pact="stats" data-rid="${r.id}">📝 ${sub ? 'Обновить' : 'Записать'}</button><span class="muted">${sub ? '✅ отправлено — ведущий видит, можно поправить' : 'цифры с экрана итогов боя'}</span></div></div>`;
+}
+async function sendStats(rid) {
+  const r = S.rounds.find(x => x.id === rid), sub = subOf(r, CV.me.pid), c = r.r[CV.me.pid] || {}, d = DRAFT[rid] || {};
+  const vals = {};
+  for (const f of ['exp', 'dmg', 'blk', 'spot', 'frag', 'alive']) vals[f] = d[f] ?? sub?.[f] ?? c[f] ?? '';
+  if (vals.exp === '') return toast('Впиши опыт');
+  const j = await api({action: 'stats', rid, vals});
+  if (j) { delete DRAFT[rid]; toast('📝 Статистика отправлена ведущему'); render(); }
+}
+// host: player submissions land in the battle (newer submission wins; host edits stay until the next one)
+function mergeStats() {
+  if (VIEW || !S || !CV.stats) return false;
+  let ch = false;
+  for (const [rid, subs] of Object.entries(CV.stats)) {
+    const r = S.rounds.find(x => x.id === rid); if (!r || r.closed) continue;
+    for (const [pid, sub] of Object.entries(subs)) {
+      if (!S.players.some(p => p.id === pid)) continue;
+      const c = cell(r, pid);
+      if ((c.subAt || 0) >= sub.at) continue;
+      for (const f of ['exp', 'dmg', 'blk', 'spot', 'frag']) c[f] = sub[f] ?? '';
+      c.alive = !!sub.alive; c.subAt = sub.at; ch = true;
+      toast(`📱 ${pName(pid)} прислал статистику`);
+    }
+  }
+  if (ch) save();
+  return ch;
+}
+function setCurrent(rid) { S.current = rid; save(); }
+
 function selCard(id) {
   const k = CARDS[id], cs = SEL.cards;
   if (k.k !== 'x') { const i = cs.findIndex(c => CARDS[c.id].k === k.k); if (i >= 0) { cs.splice(i, 1, {id}); return; } }
@@ -1245,21 +1377,33 @@ function stage1HTML(R, T) {
   `;
 }
 
+const r2name = r => `${cat(r.catId)?.name || '?'}${cat(r.catId)?.unique ? ' · ' + pName(r.chooser) : ''}`;
 function stage2HTML(R, T) {
-  const rounds = S.rounds.filter(r => r.stage === 2);
+  const all = S.rounds.filter(r => r.stage === 2);
+  // played battles first (in the order they were played), then the current one, then the rest
+  const key = r => r.closed ? r.closedAt || 0 : S.current === r.id ? 1e14 : 1e15 + all.indexOf(r);
+  const rounds = [...all].sort((a, b) => key(a) - key(b));
   const total = rounds.length;
+  const cur = all.find(r => r.id === S.current && !r.closed);
+  const left = all.filter(r => !r.closed && r.id !== S.current);
+  const next = VIEW ? (cur ? `<div class="nextb armor">▶ Сейчас играется: <b>${esc(r2name(cur))}</b></div>` : '') : left.length ? `<div class="nextb armor">
+      <b>▶ ${cur ? 'Сейчас: ' + esc(r2name(cur)) + ' · Следующий бой:' : 'Следующий бой:'}</b>
+      <select id="nextSel">${left.map(r => `<option value="${r.id}">${esc(r2name(r))}</option>`).join('')}</select>
+      <button class="primary small" data-act="next2">Играем!</button>
+      <span class="muted" style="font-size:12px">${API_OK ? 'сразу откроется приём карт' : ''}</span></div>` : '';
   return `
     <h2>Вторая ступень</h2>
-    <p class="rules">${total} боёв, множитель уровня не работает. Общие категории: по очереди кто-то выбирает категорию и подбирает всем танки. Арта и ЛТ — уникальные: каждый обязан сыграть на них сам, остальным он подбирает танки того же уровня. Ставка на своём уникальном бою сравнивается с уникальными боями остальных.</p>
+    <p class="rules">${total} боёв, множитель уровня не работает. Ведущий сам выбирает, какой бой играется следующим. Общие категории: кто-то выбирает категорию и подбирает всем танки. Арта и ЛТ — уникальные: каждый обязан сыграть на них сам, остальным он подбирает танки того же уровня. Ставка на своём уникальном бою сравнивается с уникальными боями остальных.</p>
     ${rulesHTML()}
     <div class="cats">${S.categories.map(c => {
-      const rs = rounds.filter(r => r.catId === c.id);
+      const rs = all.filter(r => r.catId === c.id);
       const pl = rs.filter(isPlayed);
       const who = c.unique
         ? `<span class="who">${rs.map(r => (isPlayed(r) ? '✓ ' : '· ') + esc(pName(r.chooser))).join(' ')}</span>`
         : `<span class="who">${pl.length ? 'выбирал ' + esc(pName(rs[0].chooser)) : 'не сыгран'}</span>`;
       return `<div class="cat armor ${pl.length >= rs.length ? 'done' : ''}">${esc(c.name)}<span class="cnt">${pl.length}/${rs.length}</span>${who}</div>`;
     }).join('')}</div>
+    ${next}
     ${progressHTML(rounds)}
     <div class="rounds">
       ${rounds.map((r, i) => {
@@ -1424,6 +1568,7 @@ function refresh() {
 const NUM_F = ['exp', ...STATS];
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.sf) { (DRAFT[t.dataset.rid] ||= {})[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
   if (VIEW || !NUM_F.includes(t.dataset.f)) return;
   const r = S.rounds.find(x => x.id === t.dataset.rid);
   cell(r, t.dataset.pid)[t.dataset.f] = t.value;
@@ -1432,6 +1577,7 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.sf === 'alive') { (DRAFT[t.dataset.rid] ||= {}).alive = t.checked; return; }
   if (VIEW) return;
   if (t.id === 'importFile') return importFile(t);
   if (t.dataset.copy || t.dataset.copytgt) {
@@ -1481,12 +1627,13 @@ async function cardAct(a, rid, stage) {
   if (a === 'cancel' && !confirm('Сбросить карты этого боя? Все выбранные карты вернутся игрокам в руки.')) return;
   const j = await api({action: a, rid, stage: +stage});
   if (!j) return;
+  if (a === 'start') setCurrent(rid);
   render();
   if (a === 'start') toast('🃏 Приём карт открыт — игроки выбирают у себя');
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret]');
+  const t = e.target.closest('[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -1502,11 +1649,17 @@ document.addEventListener('click', e => {
     if (t.dataset.unsel != null) { SEL.cards.splice(+t.dataset.unsel, 1); return render(); }
     if (t.dataset.seltgt) { const [i, pid] = t.dataset.seltgt.split(':'); SEL.cards[+i].tgt = pid; return render(); }
   }
+  if (PIN && t.dataset.pact === 'stats') return sendStats(t.dataset.rid);
   if (PIN && t.dataset.pact) return playerAct(t.dataset.pact, t.dataset.rid);
   if (VIEW) return;
   // host
   if (t.dataset.record) return recordRound(t.dataset.record);
   if (t.dataset.cact) return cardAct(t.dataset.cact, t.dataset.rid, t.dataset.stage);
+  if (t.dataset.rwon) {
+    const [rid, w] = t.dataset.rwon.split(':'), r = S.rounds.find(x => x.id === rid), v = w === '1';
+    r.won = r.won === v ? undefined : v; save(); return render();
+  }
+  if (t.dataset.now) { setCurrent(t.dataset.now); render(); return toast('▶ Игроки видят у себя форму статистики'); }
   if (t.dataset.copylink) {
     const url = t.dataset.copylink;
     return navigator.clipboard?.writeText(url).then(() => toast('Ссылка скопирована'), () => prompt('Скопируй ссылку:', url)) ?? prompt('Скопируй ссылку:', url);
@@ -1523,6 +1676,15 @@ document.addEventListener('click', e => {
   }
   const a = t.dataset.act;
   if (a === 'share') shareLink();
+  if (a === 'next2') {
+    const rid = $('#nextSel')?.value; if (!rid) return;
+    setCurrent(rid);
+    (API_OK ? cardAct('start', rid, 2) : Promise.resolve()).then(() => {
+      render();
+      document.querySelector(`[data-card="${rid}"]`)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    return;
+  }
   if (a === 'links') { LINKS = !LINKS; syncPlayers(); render(); }
   if (a === 'edit') { EDITING = true; render(); }
   if (a === 'cancelEdit') { EDITING = false; render(); }
@@ -1552,7 +1714,7 @@ const RECORD_TOASTS = ['Бой записан. Экипаж, по машинам
 function recordRound(id) {
   const r = S.rounds.find(x => x.id === id);
   if (!isPlayed(r)) return;
-  r.closed = true; r.closedAt ||= Date.now(); save(); render();
+  r.closed = true; r.closedAt ||= Date.now(); if (S.current === r.id) S.current = null; save(); render();
   toast(RECORD_TOASTS[Math.floor(Math.random() * RECORD_TOASTS.length)]);
   autoEvents(r);
   // jump to the next open battle of the same stage
