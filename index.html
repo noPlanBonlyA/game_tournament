@@ -338,7 +338,8 @@ button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:760px){.lt-row.st{grid-template-columns:90px 40px repeat(6,70px);min-width:560px}}
 .stmode{display:flex;gap:6px;margin:0 0 10px}
 .tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.mtitle{font-weight:700;margin:14px 0 6px}
+.mtog{margin:12px 0 6px}
+.mform[hidden]{display:none}
 .mform{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .mi{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.2);font-size:13px;cursor:pointer}
 .mi span{font-weight:600}
@@ -779,7 +780,9 @@ function calcRound(r, ctx = {}) {
   for (const p of P) {
     const x = res[p.id]; if (!x) continue;
     x.mpts = 0;
-    for (const [id, n] of missionList(C[p.id])) { const v = MS[id].pts * n; x.mpts += v; x.pts += v; x.mods.push({t: `${MS[id].i}${n > 1 ? '×' + n : ''} ${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}`, c: v > 0 ? 'win' : 'lose'}); }
+    const ms = missionList(C[p.id]);
+    for (const [id, n] of ms) x.mpts += MS[id].pts * n;
+    if (ms.length) { x.pts += x.mpts; x.mods.push({t: `🎖️ ${x.mpts >= 0 ? '+' : '−'}${fmt(Math.abs(x.mpts))}`, c: x.mpts >= 0 ? 'win' : 'lose', tip: ms.map(([id, n]) => `${MS[id].n}${n > 1 ? ' ×' + n : ''}: ${MS[id].pts * n > 0 ? '+' : ''}${MS[id].pts * n}`).join('\n')}); }
   }
   return res;
 }
@@ -1254,7 +1257,7 @@ function boardHTML(T) {
   </div>`;
 }
 
-function modsHTML(x) { return x.mods.map(m => ` <span class="${m.c}">${m.t}</span>`).join(''); }
+function modsHTML(x) { return x.mods.map(m => ` <span class="${m.c}"${m.tip ? ` title="${esc(m.tip)}"` : ''}>${m.t}</span>`).join(''); }
 function ptsHTML(x, stage) {
   if (!x) return '<span class="muted">—</span>';
   const lm = stage === 3 ? x.mult / FINAL_X : x.mult;
@@ -1510,7 +1513,8 @@ function jokerHTML(me) {
 }
 
 // after the battle each player types his own numbers from the results screen
-let DRAFT = {}; // {rid: {field: value}} — unsent input survives page refreshes
+let DRAFT = {};
+const PMOPEN = new Set(); // player: open mission lists // {rid: {field: value}} — unsent input survives page refreshes
 function statFormHTML(me) {
   const r = S.rounds.find(x => x.id === S.current && !x.closed);
   if (!r || ['picking', 'spy'].includes(phase(r))) return '';
@@ -1519,8 +1523,9 @@ function statFormHTML(me) {
   return `<div class="pk"><div class="pk-t">📝 Моя статистика · ${STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень'} · ${esc(roundShort(r))}</div>
     <div class="sform">${[['exp', '⭐', 'опыт'], ...SF].map(([f, i, n]) => `<label>${i} ${n}<input type="number" inputmode="numeric" data-sf="${f}" data-rid="${r.id}" value="${esc(v(f))}"></label>`).join('')}
       <label class="bet"><input type="checkbox" data-sf="alive" data-rid="${r.id}" ${v('alive') ? 'checked' : ''}> ❤️ выжил до конца</label></div>
-    <div class="mtitle">🎖️ Миссии в этом бою</div>
-    <div class="mform">${MISSIONS.map(m => { const n = +(d['m.' + m.id] ?? sub?.m?.[m.id] ?? c.m?.[m.id] ?? 0) || 0; return m.multi
+    ${(() => { const got = MISSIONS.map(m => [m, +(d['m.' + m.id] === true ? 1 : d['m.' + m.id] === false ? 0 : d['m.' + m.id] ?? sub?.m?.[m.id] ?? c.m?.[m.id] ?? 0) || 0]).filter(([, n]) => n > 0);
+      return `<button type="button" class="small mtog ${PMOPEN.has(r.id) ? 'on' : ''}" data-pmopen="${r.id}">🎖️ Миссии ${got.length ? got.map(([m, n]) => m.i + (n > 1 ? '×' + n : '')).join('') : '— ничего не отмечено'} ${PMOPEN.has(r.id) ? '▲' : '▼'}</button>`; })()}
+    <div class="mform" ${PMOPEN.has(r.id) ? '' : 'hidden'}>${MISSIONS.map(m => { const n = +(d['m.' + m.id] ?? sub?.m?.[m.id] ?? c.m?.[m.id] ?? 0) || 0; return m.multi
       ? `<label class="mi ${n ? 'on' : ''} ${m.pts < 0 ? 'neg' : ''}"><span>${m.i} ${m.n}</span><small>${m.pts > 0 ? '+' : '−'}${Math.abs(m.pts)} за каждый</small><input type="number" min="0" max="20" inputmode="numeric" data-sf="m.${m.id}" data-rid="${r.id}" value="${n || ''}" placeholder="0"></label>`
       : `<label class="mi ${n ? 'on' : ''} ${m.pts < 0 ? 'neg' : ''}"><span>${m.i} ${m.n}</span><small>${m.pts > 0 ? '+' : '−'}${Math.abs(m.pts)}</small><input type="checkbox" data-sf="m.${m.id}" data-rid="${r.id}" ${n ? 'checked' : ''}></label>`; }).join('')}</div>
     <div class="pk-b"><button class="primary" data-pact="stats" data-rid="${r.id}">📝 ${sub ? 'Обновить' : 'Записать'}</button><span class="muted">${sub ? '✅ отправлено — ведущий видит, можно поправить' : 'цифры с экрана итогов боя'}</span></div></div>`;
@@ -1869,7 +1874,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -1878,6 +1883,7 @@ document.addEventListener('click', e => {
     pl.lastElementChild.querySelector('input').focus(); return;
   }
   if (t.dataset.act === 'delPlayer') { if ($('#plist').children.length > 1) { t.closest('.pi').remove(); renumber(); } return; }
+  if (t.dataset.pmopen) { const k = t.dataset.pmopen; PMOPEN.has(k) ? PMOPEN.delete(k) : PMOPEN.add(k); return render(); }
   if (t.dataset.openm && !VIEW) { const k = t.dataset.openm; OPENM.has(k) ? OPENM.delete(k) : OPENM.add(k); return render(); }
   if (t.dataset.stmode) { STMODE = t.dataset.stmode; try { localStorage.setItem('tank-stmode', STMODE); } catch (e) {} return render(); }
   if (t.dataset.act === 'showb') {
