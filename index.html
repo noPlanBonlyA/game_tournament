@@ -338,6 +338,19 @@ button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:760px){.lt-row.st{grid-template-columns:90px 40px repeat(6,70px);min-width:560px}}
 .stmode{display:flex;gap:6px;margin:0 0 10px}
 .tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.mtitle{font-weight:700;margin:14px 0 6px}
+.mform{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.mi{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.2);font-size:13px;cursor:pointer}
+.mi span{font-weight:600}
+.mi small{grid-row:2;color:var(--win);font-size:11px}
+.mi.neg small{color:var(--lose)}
+.mi input{grid-row:1/3;grid-column:2}
+.mi input[type=number]{width:56px;padding:4px 6px}
+.mi input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.mi.on{border-color:var(--accent);background:#2b2410}
+.medit{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.medit .xin input[type=number]{width:52px}
+button.mbtn{font-size:13px}
 .peek{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;margin:14px 0}
 .peek::before,.peek::after{display:none}
 div.peek:not(.armor){padding:0;justify-content:flex-end}
@@ -514,7 +527,11 @@ function pickLabel(r) {
 const STAGE_NAME = {1: 'I', 2: 'II', 3: 'Финал'};
 
 /* ---------------- cards ---------------- */
-const {CARDS, ATTACK, MAXDRAW} = window.TT;
+const {CARDS, ATTACK, MAXDRAW, MISSIONS} = window.TT;
+const MS = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
+// 🎖️ mission points of one player in one battle
+const missionPts = c => Object.entries(c?.m || {}).reduce((s, [id, n]) => s + (MS[id]?.pts || 0) * n, 0);
+const missionList = c => Object.entries(c?.m || {}).filter(([id, n]) => MS[id] && n > 0);
 const STATS = ['dmg', 'blk', 'spot', 'frag'];
 const PIN = new URLSearchParams(location.search).get('p'); // player link: ?p=1234
 let CV = {rounds: {}, hands: {}, events: []}; // cards as the server shows them to this viewer
@@ -758,6 +775,12 @@ function calcRound(r, ctx = {}) {
     else ok(c, E[p.id].some(o => o !== c && o.cs === 'pending') ? 'pending' : 'lose');
   }
   for (const p of P) for (const c of E[p.id]) c.cs ||= 'played';
+  // 🎖️ missions: flat points on top, not touched by multipliers, cards or chaos
+  for (const p of P) {
+    const x = res[p.id]; if (!x) continue;
+    x.mpts = 0;
+    for (const [id, n] of missionList(C[p.id])) { const v = MS[id].pts * n; x.mpts += v; x.pts += v; x.mods.push({t: `${MS[id].i}${n > 1 ? '×' + n : ''} ${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}`, c: v > 0 ? 'win' : 'lose'}); }
+  }
   return res;
 }
 
@@ -918,10 +941,12 @@ function reportMD() {
     L(`## 📊 Статистика`, '');
     if (sd.games) L(`🏆 **Взвод:** ${sd.wins} побед из ${sd.games} (${Math.round(sd.wins / sd.games * 100)}%)`, '');
     const a = (x, f) => x.k[f] ? fmt(x[f] / x.k[f]) : '—', t = (x, f) => x.k[f] ? fmt(x[f]) : '—';
-    L(`**Всего за турнир**`, '', `| Танкист | Боёв | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|---:|`);
-    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${x.n} | ${t(x, 'exp')} | ${t(x, 'dmg')} | ${t(x, 'blk')} | ${t(x, 'spot')} | ${t(x, 'frag')} | ${x.alive} из ${x.n} |`);
+    L(`**Всего за турнир**`, '', `| Танкист | Боёв | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | 🎖️ миссии | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|---:|---:|`);
+    for (const x of sd.rows) L(`| ${N(x.p.id)} | ${x.n} | ${t(x, 'exp')} | ${t(x, 'dmg')} | ${t(x, 'blk')} | ${t(x, 'spot')} | ${t(x, 'frag')} | ${t(x, 'mpts')} | ${x.alive} из ${x.n} |`);
     L('', `**В среднем за бой**`, '', `| Танкист | ⭐ опыт | 💥 урон | 🧱 броня | 🔦 засвет | 💀 фраги | ❤️ выжил |`, `|---|---:|---:|---:|---:|---:|---:|`);
     for (const x of sd.rows) L(`| ${N(x.p.id)} | ${a(x, 'exp')} | ${a(x, 'dmg')} | ${a(x, 'blk')} | ${a(x, 'spot')} | ${x.k.frag ? (x.frag / x.k.frag).toFixed(1) : '—'} | ${x.n ? Math.round(x.alive / x.n * 100) + '%' : '—'} |`);
+    const mrows = sd.rows.filter(x => Object.keys(x.mc).length);
+    if (mrows.length) L('', `**🎖️ Выполненные миссии**`, '', ...mrows.map(x => `- ${N(x.p.id)}: ${Object.entries(x.mc).map(([id, n]) => `${MS[id].i} ${md(MS[id].n)}${n > 1 ? ' ×' + n : ''}`).join(', ')} — **${x.mpts > 0 ? '+' : ''}${fmt(x.mpts)}** очков`));
     L('', `### 🏆 Топ`, '');
     const medal = ['🥇', '🥈', '🥉'];
     for (const [f, i, n] of STF) {
@@ -1092,6 +1117,16 @@ function highlights(nm, tx) {
     const own = done.filter(r => r.catId === c.id).map(r => ({p: r.chooser, exp: R[r.id][r.chooser].exp}));
     if (own.length > 1) { const k = maxBy(own, a => a.exp); add('🎖️', `Король класса «${tx(c.name)}»`, `${nm(k.p)} — ${fmt(k.exp)} опыта`); }
   }
+  // ----- missions
+  const mcount = id => { const m = {}; for (const a of all) { const n = a.c.m?.[id] || 0; if (n) m[a.p.id] = (m[a.p.id] || 0) + n; } const t = Object.entries(m).sort((x, y) => y[1] - x[1])[0]; return t && {pid: t[0], n: t[1]}; };
+  const mp = {}; for (const a of all) mp[a.p.id] = (mp[a.p.id] || 0) + missionPts(a.c);
+  const mtop = Object.entries(mp).sort((a, b) => b[1] - a[1])[0];
+  if (mtop && mtop[1] > 0) add('🎖️', 'Охотник за миссиями', `${nm(mtop[0])} — +${fmt(mtop[1])} очков за миссии`);
+  for (const [id, t, w] of [['kolo', 'Колобанов!', 'взял медаль Колобанова'], ['pool', 'Медаль Пула!', 'взял медаль Пула']]) for (const a of all) if (a.c.m?.[id]) add(MS[id].i, t, `${nm(a.p.id)} ${w} (${rn(a.r)}) 🔥`);
+  for (const [id, t, w] of [['ram', 'Таранщик', ['фраг тараном', 'фрага тараном', 'фрагов тараном']], ['ammo', 'Подрывник', ['взорванная боеукладка', 'взорванные боеукладки', 'взорванных боеукладок']], ['oneshot', 'Ваншотер', ['ваншот', 'ваншота', 'ваншотов']], ['fire', 'Поджигатель', ['добивание пожаром', 'добивания пожаром', 'добиваний пожаром']]]) { const x = mcount(id); if (x) add(MS[id].i, t, `${nm(x.pid)} — ${x.n} ${pl(x.n, ...w)}`); }
+  const tk = mcount('tk'); if (tk) add('🤦', 'Дружественный огонь', `${nm(tk.pid)} — ${tk.n} ${pl(tk.n, 'раз', 'раза', 'раз')} стрелял по своим`);
+  const dr = mcount('drown'); if (dr) add('🌊', 'Капитан Титаник', `${nm(dr.pid)} — ${dr.n} ${pl(dr.n, 'раз', 'раза', 'раз')} утонул или упал с обрыва`);
+
   // ----- platoon
   let ws = 0, wsBest = 0, ls = 0, lsBest = 0;
   for (const r of done) { if (r.won === true) { ws++; ls = 0; } else if (r.won === false) { ls++; ws = 0; } wsBest = Math.max(wsBest, ws); lsBest = Math.max(lsBest, ls); }
@@ -1106,20 +1141,21 @@ function highlightsHTML() {
 }
 
 // per-player numbers over all recorded battles
-const STF = [['exp', '⭐', 'Опыт'], ['dmg', '💥', 'Урон'], ['blk', '🧱', 'Броня'], ['spot', '🔦', 'Засвет'], ['frag', '💀', 'Фраги']];
+const STF = [['exp', '⭐', 'Опыт'], ['dmg', '💥', 'Урон'], ['blk', '🧱', 'Броня'], ['spot', '🔦', 'Засвет'], ['frag', '💀', 'Фраги'], ['mpts', '🎖️', 'Миссии']];
 let STMODE = (() => { try { return localStorage.getItem('tank-stmode') || 'sum'; } catch (e) { return 'sum'; } })();
 function statsData() {
   const done = S.rounds.filter(r => r.closed);
   const rec = {}; // best single battle per field: {v, pid, r}
   const rows = S.players.map(p => {
-    const o = {p, n: 0, exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0, wins: 0, best: {}, k: {exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, alive: 0}};
+    const o = {p, n: 0, exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, mpts: 0, mc: {}, alive: 0, wins: 0, best: {}, k: {exp: 0, dmg: 0, blk: 0, spot: 0, frag: 0, mpts: 0, alive: 0}};
     for (const r of done) {
       const c = r.r[p.id]; if (!c || num(c.exp) == null) continue;
       o.n++; o.k.alive++;
       if (c.alive) o.alive++;
       if (r.won) o.wins++;
+      for (const [id, n] of missionList(c)) o.mc[id] = (o.mc[id] || 0) + n;
       for (const [f] of STF) {
-        const v = num(c[f]); if (v == null) continue;
+        const v = f === 'mpts' ? missionPts(c) : num(c[f]); if (v == null) continue;
         o[f] += v; o.k[f]++;
         if (v > (o.best[f] ?? -1)) o.best[f] = v;
         if (v > (rec[f]?.v ?? 0)) rec[f] = {v, pid: p.id, r};
@@ -1304,6 +1340,9 @@ function xrowHTML(r, p) {
   for (const [f, i, n] of SF) parts.push(`<label class="xin ${need.includes(f) ? 'need' : ''}" title="${n}${need.includes(f) ? ' — нужно для карты' : ''}">${i}<input type="number" inputmode="numeric" placeholder="${n}" value="${esc(c[f] ?? '')}" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${dis}></label>`);
   const box = (f, t) => parts.push(`<label class="bet"><input type="checkbox" data-rid="${r.id}" data-pid="${p.id}" data-f="${f}" ${c[f] ? 'checked' : ''} ${dis}> ${t}</label>`);
   box('alive', '❤️ выжил');
+  const done = missionList(c), open = OPENM.has(r.id + ':' + p.id);
+  parts.push(`<button class="small ghost mbtn" data-openm="${r.id}:${p.id}">🎖️ ${done.length ? done.map(([id, n]) => MS[id].i + (n > 1 ? '×' + n : '')).join('') : 'Миссии'}${VIEW ? '' : open ? ' ▲' : ' ▼'}</button>`);
+  if (open && !VIEW) parts.push(`<div class="medit">${MISSIONS.map(m => `<label class="xin" title="${esc(m.n)} (${m.pts > 0 ? '+' : ''}${m.pts})">${m.i}<input type="number" min="0" max="${m.multi ? 20 : 1}" inputmode="numeric" placeholder="0" value="${c.m?.[m.id] || ''}" data-rid="${r.id}" data-pid="${p.id}" data-mf="${m.id}"></label>`).join('')}</div>`);
   if (mine.some(x => x.id === 'master')) box('master', '🎖️ знак «Мастер» / I степени');
   if (!VIEW && mine.some(x => x.joker)) parts.push(`<label class="xin jk ${mine.find(x => x.joker).id ? '' : 'need'}">🃏 Джокер копирует ${jokerOpts(r, p.id, 'data-copy')}</label>`);
   return `<div class="xrow">${parts.join('')}</div>`;
@@ -1311,8 +1350,11 @@ function xrowHTML(r, p) {
 function statLine(r, p) {
   const c = r.r[p.id] || {}, out = SF.filter(([f]) => num(c[f]) != null).map(([f, i]) => `${i}${fmt(num(c[f]))}`);
   if (c.alive) out.push('❤️');
+  const ms = missionList(c);
+  if (ms.length) out.push(ms.map(([id, n]) => MS[id].i + (n > 1 ? '×' + n : '')).join(''));
   return out.length ? `<span class="stl">${out.join(' · ')}</span>` : '';
 }
+let OPENM = new Set(); // host: which mission editors are open
 const subMark = (r, p) => subOf(r, p.id) ? '<span class="tag sub" title="Игрок сам отправил статистику">📱</span>' : '';
 function wonCtl(r) {
   if (VIEW) return r.won === true ? '<span class="tag ok">🏆 победа</span>' : r.won === false ? '<span class="tag lost">💀 поражение</span>' : '';
@@ -1384,6 +1426,12 @@ function roundCard(r, R, T, title, extra = '') {
     </div>`;
 }
 
+function missionsRulesHTML() {
+  return `<details class="deck"><summary>🎖️ Миссии — бонусные очки за бой</summary>
+    <p class="muted" style="margin:8px 0">Отметь выполненное после боя в своей статистике. Очки миссий прибавляются сверху: без множителей уровня и финала, карты на них не действуют. Работают во всех ступенях.</p>
+    <div class="dl">${MISSIONS.map(m => `<div><span class="ci">${m.i}</span><b>${m.n}</b> — <span class="${m.pts > 0 ? 'win' : 'lose'}">${m.pts > 0 ? '+' : '−'}${Math.abs(m.pts)}</span>${m.multi ? ' за каждый' : ''}</div>`).join('')}</div>
+  </details>`;
+}
 function rulesHTML() {
   const list = kind => Object.values(CARDS).filter(k => k.k === kind).map(k => `<div><span class="ci">${k.i}</span><b>${k.n}</b> — ${k.d}</div>`).join('');
   return `<details class="deck"><summary>🃏 Как работают карты</summary>
@@ -1399,7 +1447,7 @@ function rulesHTML() {
     <h4>🟢 На себя</h4><div class="dl">${list('g')}</div>
     <h4>🔴 Атака и защита</h4><div class="dl">${list('r')}</div>
     <h4>🟣 Козыри</h4><div class="dl">${list('x')}</div>
-  </details>`;
+  </details>${missionsRulesHTML()}`;
 }
 
 /* ---------------- player screen (?p=PIN) ---------------- */
@@ -1471,12 +1519,18 @@ function statFormHTML(me) {
   return `<div class="pk"><div class="pk-t">📝 Моя статистика · ${STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень'} · ${esc(roundShort(r))}</div>
     <div class="sform">${[['exp', '⭐', 'опыт'], ...SF].map(([f, i, n]) => `<label>${i} ${n}<input type="number" inputmode="numeric" data-sf="${f}" data-rid="${r.id}" value="${esc(v(f))}"></label>`).join('')}
       <label class="bet"><input type="checkbox" data-sf="alive" data-rid="${r.id}" ${v('alive') ? 'checked' : ''}> ❤️ выжил до конца</label></div>
+    <div class="mtitle">🎖️ Миссии в этом бою</div>
+    <div class="mform">${MISSIONS.map(m => { const n = +(d['m.' + m.id] ?? sub?.m?.[m.id] ?? c.m?.[m.id] ?? 0) || 0; return m.multi
+      ? `<label class="mi ${n ? 'on' : ''} ${m.pts < 0 ? 'neg' : ''}"><span>${m.i} ${m.n}</span><small>${m.pts > 0 ? '+' : '−'}${Math.abs(m.pts)} за каждый</small><input type="number" min="0" max="20" inputmode="numeric" data-sf="m.${m.id}" data-rid="${r.id}" value="${n || ''}" placeholder="0"></label>`
+      : `<label class="mi ${n ? 'on' : ''} ${m.pts < 0 ? 'neg' : ''}"><span>${m.i} ${m.n}</span><small>${m.pts > 0 ? '+' : '−'}${Math.abs(m.pts)}</small><input type="checkbox" data-sf="m.${m.id}" data-rid="${r.id}" ${n ? 'checked' : ''}></label>`; }).join('')}</div>
     <div class="pk-b"><button class="primary" data-pact="stats" data-rid="${r.id}">📝 ${sub ? 'Обновить' : 'Записать'}</button><span class="muted">${sub ? '✅ отправлено — ведущий видит, можно поправить' : 'цифры с экрана итогов боя'}</span></div></div>`;
 }
 async function sendStats(rid) {
   const r = S.rounds.find(x => x.id === rid), sub = subOf(r, CV.me.pid), c = r.r[CV.me.pid] || {}, d = DRAFT[rid] || {};
   const vals = {};
   for (const f of ['exp', 'dmg', 'blk', 'spot', 'frag', 'alive']) vals[f] = d[f] ?? sub?.[f] ?? c[f] ?? '';
+  vals.m = {};
+  for (const m of MISSIONS) { const raw = d['m.' + m.id] ?? sub?.m?.[m.id] ?? c.m?.[m.id] ?? 0; const n = raw === true ? 1 : raw === false ? 0 : +raw || 0; if (n > 0) vals.m[m.id] = n; }
   if (vals.exp === '') return toast('Впиши опыт');
   const j = await api({action: 'stats', rid, vals});
   if (j) { delete DRAFT[rid]; toast('📝 Статистика отправлена ведущему'); render(); }
@@ -1492,7 +1546,7 @@ function mergeStats() {
       const c = cell(r, pid);
       if ((c.subAt || 0) >= sub.at) continue;
       for (const f of ['exp', 'dmg', 'blk', 'spot', 'frag']) c[f] = sub[f] ?? '';
-      c.alive = !!sub.alive; c.subAt = sub.at; ch = true;
+      c.alive = !!sub.alive; c.m = {...(sub.m || {})}; c.subAt = sub.at; ch = true;
       toast(`📱 ${pName(pid)} прислал статистику`);
     }
   }
@@ -1586,7 +1640,8 @@ function stage3HTML(R, T) {
   const rounds = S.rounds.filter(r => r.stage === 3);
   return `
     <h2>🔥 Экстра-финал · ×${FINAL_X} всем</h2>
-    <p class="rules">${rounds.length} боя — по одному на каждого игрока. Игрок выбирает любой тип боя из любой ступени: уровень из I ступени (с множителем уровня) или класс из II ступени (без множителя). <b>Все очки в финале ×${FINAL_X}</b>, а у последнего места после II ступени — ×2.5. Карт в финале нет — чистый скилл.</p>
+    <p class="rules">${rounds.length} боя — по одному на каждого игрока. Игрок выбирает любой тип боя из любой ступени: уровень из I ступени (с множителем уровня) или класс из II ступени (без множителя). <b>Все очки в финале ×${FINAL_X}</b>, а у последнего места после II ступени — ×2.5. Карт в финале нет — чистый скилл, но 🎖️ миссии работают.</p>
+    ${missionsRulesHTML()}
     ${progressHTML(rounds)}
     <div class="rounds">
       ${rounds.map((r, i) => {
@@ -1736,6 +1791,12 @@ const NUM_F = ['exp', ...STATS];
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.sf) { (DRAFT[t.dataset.rid] ||= {})[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
+  if (!VIEW && t.dataset.mf) {
+    const r = S.rounds.find(x => x.id === t.dataset.rid), c = cell(r, t.dataset.pid), m = MS[t.dataset.mf];
+    const n = Math.max(0, Math.min(m.multi ? 20 : 1, Math.round(+t.value || 0)));
+    c.m ||= {}; if (n) c.m[m.id] = n; else delete c.m[m.id];
+    save(); return refresh();
+  }
   if (VIEW || !NUM_F.includes(t.dataset.f)) return;
   const r = S.rounds.find(x => x.id === t.dataset.rid);
   cell(r, t.dataset.pid)[t.dataset.f] = t.value;
@@ -1744,7 +1805,7 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.sf === 'alive') { (DRAFT[t.dataset.rid] ||= {}).alive = t.checked; return; }
+  if (t.dataset.sf === 'alive' || (t.dataset.sf?.startsWith('m.') && t.type === 'checkbox')) { (DRAFT[t.dataset.rid] ||= {})[t.dataset.sf] = t.checked; t.closest('.mi')?.classList.toggle('on', t.checked); return; }
   if (PIN && (t.dataset.pcopy || t.dataset.pcopytgt)) {
     const [rid, pid] = (t.dataset.pcopy || t.dataset.pcopytgt).split(':');
     const cur = CV.rounds?.[rid]?.copies?.[pid];
@@ -1808,7 +1869,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -1817,6 +1878,7 @@ document.addEventListener('click', e => {
     pl.lastElementChild.querySelector('input').focus(); return;
   }
   if (t.dataset.act === 'delPlayer') { if ($('#plist').children.length > 1) { t.closest('.pi').remove(); renumber(); } return; }
+  if (t.dataset.openm && !VIEW) { const k = t.dataset.openm; OPENM.has(k) ? OPENM.delete(k) : OPENM.add(k); return render(); }
   if (t.dataset.stmode) { STMODE = t.dataset.stmode; try { localStorage.setItem('tank-stmode', STMODE); } catch (e) {} return render(); }
   if (t.dataset.act === 'showb') {
     SHOWB = !SHOWB; try { localStorage.setItem('tank-showb', SHOWB ? '1' : '0'); } catch (e) {}

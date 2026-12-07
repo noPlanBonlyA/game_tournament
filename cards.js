@@ -50,6 +50,23 @@
     for (let k = 0; k < MAXDRAW[stage]; k++) out.push(g[sg + k], r[START - sg + k]);
     return out;
   }
-  const api = {CARDS, ATTACK, POOLS, START, MAXDRAW, deal};
+  // 🎖️ missions: flat bonus points for a battle (multi = can be done several times)
+  const MISSIONS = [
+    {id: 'ram',     i: '🐏', n: 'Фраг тараном',           pts: 300,  multi: true},
+    {id: 'ammo',    i: '💥', n: 'Взорвать боеукладку',    pts: 500,  multi: true},
+    {id: 'oneshot', i: '🎯', n: 'Ваншот (с полной прочности одним выстрелом)', pts: 400, multi: true},
+    {id: 'fire',    i: '🔥', n: 'Добить пожаром',         pts: 200,  multi: true},
+    {id: 'master',  i: '🏅', n: 'Знак «Мастер»',          pts: 500},
+    {id: 'warrior', i: '⚔️', n: 'Медаль «Воин»',          pts: 400},
+    {id: 'wall',    i: '🛡️', n: 'Медаль «Стальная стена»', pts: 300},
+    {id: 'sniper',  i: '🔭', n: 'Медаль «Снайпер»',       pts: 300},
+    {id: 'cap',     i: '🚩', n: 'Захватить базу до конца', pts: 300},
+    {id: 'decap',   i: '🛑', n: 'Сбить захват',           pts: 200},
+    {id: 'kolo',    i: '🦁', n: 'Медаль Колобанова',      pts: 1000},
+    {id: 'pool',    i: '⭐', n: 'Медаль Пула',            pts: 1000},
+    {id: 'tk',      i: '🤦', n: 'Урон по союзнику',       pts: -300},
+    {id: 'drown',   i: '🌊', n: 'Утонул / упал с обрыва', pts: -200},
+  ];
+  const api = {CARDS, ATTACK, POOLS, START, MAXDRAW, deal, MISSIONS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TT = api;
 })(this);

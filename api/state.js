@@ -285,6 +285,8 @@ module.exports = async (req, res) => {
       }
       if (out.exp === '') return res.status(400).json({error: 'впиши опыт'});
       out.alive = !!v.alive;
+      out.m = {};
+      for (const ms of TT.MISSIONS) { const n = Math.max(0, Math.min(ms.multi ? 20 : 1, Math.round(Number(v.m?.[ms.id]) || 0))); if (n) out.m[ms.id] = n; }
       await hset('s:' + rid + ':' + pid, out);
       (C.stats[rid] ||= {})[pid] = out;
       return res.status(200).json({ok: true, cards: view(C, {pid})});
