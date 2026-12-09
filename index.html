@@ -352,6 +352,14 @@ button.on{border-color:var(--accent);color:var(--accent)}
 .medit{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .medit .xin input[type=number]{width:52px}
 button.mbtn{font-size:13px}
+.tab.cmd{color:#9fd3ff}
+.tab.cmd.on{color:#9fd3ff;border-bottom-color:#9fd3ff}
+.lt-row.cm{grid-template-columns:56px 1fr 110px 120px 110px 120px}
+.prow.cmh{grid-template-columns:minmax(110px,1.2fr) minmax(90px,1fr) minmax(140px,1.2fr) minmax(150px,1.4fr)}
+.bon{display:flex;gap:6px;align-items:center}
+.bon input[type=number]{max-width:100px}
+@media (max-width:700px){.prow.cmh{grid-template-columns:1fr 1fr}.prow.cmh .pname{grid-column:1/-1}.prow.cmh .pts{grid-column:1/-1;text-align:left}}
+@media (max-width:760px){.lt-row.cm{grid-template-columns:40px 1fr 80px 90px}.lt-row.cm>div:nth-child(4),.lt-row.cm>div:nth-child(5){display:none}}
 .peek{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px 12px 24px;margin:14px 0}
 .peek::before,.peek::after{display:none}
 div.peek:not(.armor){padding:0;justify-content:flex-end}
@@ -938,6 +946,21 @@ function reportMD() {
     L(`Карт в руке сейчас: ${S.players.map(p => `${N(p.id)} — ${CV.hands?.[p.id] ?? '?'}`).join(' · ')}`, '');
   }
 
+  // ----- command tournament
+  if (S.cmd?.battles?.length) {
+    const ct = cmdTotals();
+    L(`## 🎖️ Турнир командования`, '', `Командир получает сумму опыта всего взвода и +${CMD_WIN} за победу, боец — свой опыт и +${SOLDIER_WIN} за победу, плюс бонусы ведущего.`, '');
+    L(`| Место | Танкист | Командовал | Как командир | Как боец | **Итого** |`, `|:---:|---|---:|---:|---:|---:|`);
+    ct.forEach((t, i) => L(`| ${medal(i + 1)} | **${N(t.p.id)}** | ${t.cmds} (🏆 ${t.wins}) | ${fmt(t.asCmd)} | ${fmt(t.asSoldier)} | **${fmt(t.total)}** |`));
+    L('', `| Бой | Командир | Итог | ${S.players.map(p => N(p.id)).join(' | ')} |`, `|---:|---|:---:|${S.players.map(() => '---:').join('|')}|`);
+    S.cmd.battles.forEach((b, i) => { const res = cmdCalc(b); L(`| ${i + 1} | ⭐ ${N(b.cmd)} | ${b.won === true ? '🏆' : b.won === false ? '💀' : '—'} | ${S.players.map(p => { const x = res[p.id], c = b.r?.[p.id] || {}; return x ? `${fmt(num(c.exp) || 0)} → **${fmt(x.pts)}**${num(c.bonus) ? ` (➕${fmt(num(c.bonus))})` : ''}` : '—'; }).join(' | ')} |`); });
+    const bc = ct.filter(t => t.cmds).sort((a, b) => b.asCmd / b.cmds - a.asCmd / a.cmds)[0];
+    if (bc) L('', `- ⭐ **Лучший командир:** ${N(bc.p.id)} — в среднем ${fmt(bc.asCmd / bc.cmds)} очков за командование`);
+    const bs = ct.filter(t => t.battles > t.cmds).sort((a, b) => b.asSoldier / (b.battles - b.cmds) - a.asSoldier / (a.battles - a.cmds))[0];
+    if (bs) L(`- 🪖 **Самый надёжный боец:** ${N(bs.p.id)} — в среднем ${fmt(bs.asSoldier / (bs.battles - bs.cmds))} очков в чужих боях`);
+    L('');
+  }
+
   // ----- stats
   const sd = statsData();
   if (sd.rows.some(x => x.n)) {
@@ -1022,8 +1045,9 @@ function renderRaw() {
       <button class="tab ${TAB===1?'on':''}" data-tab="1">Первая ступень</button>
       <button class="tab ${TAB===2?'on':''}" data-tab="2">Вторая ступень</button>
       <button class="tab final ${TAB===3?'on':''}" data-tab="3">🔥 Финал ×${FINAL_X}</button>
+      <button class="tab cmd ${TAB===4?'on':''}" data-tab="4">🎖️ Командование</button>
     </div>
-    ${TAB === 1 ? stage1HTML(R, T) : TAB === 2 ? stage2HTML(R, T) : stage3HTML(R, T)}`}
+    ${TAB === 1 ? stage1HTML(R, T) : TAB === 2 ? stage2HTML(R, T) : TAB === 3 ? stage3HTML(R, T) : cmdHTML()}`}
   `;
 }
 
@@ -1662,6 +1686,90 @@ function stage3HTML(R, T) {
   `;
 }
 
+/* ---------------- 🎖️ command tournament (separate standings) ---------------- */
+// S.cmd.battles: [{id, cmd: commander pid, won: true|false|undefined, r: {pid: {exp, bonus}}, at}]
+const CMD_WIN = 1000, SOLDIER_WIN = 500;
+const cmdState = () => (S.cmd ||= {battles: []});
+function cmdCalc(b) {
+  const res = {}, P = S.players;
+  const ex = pid => num(b.r?.[pid]?.exp), bon = pid => num(b.r?.[pid]?.bonus) || 0;
+  const all = P.every(p => ex(p.id) != null), sum = P.reduce((s, p) => s + (ex(p.id) || 0), 0);
+  for (const p of P) {
+    const isC = p.id === b.cmd, parts = [];
+    if (ex(p.id) == null && !(isC && P.some(o => ex(o.id) != null))) { res[p.id] = null; continue; }
+    let pts = 0;
+    if (isC) { pts += sum; parts.push(`опыт взвода ${fmt(sum)}${all ? '' : ' ⏳'}`); }
+    else { pts += ex(p.id) || 0; parts.push(`опыт ${fmt(ex(p.id) || 0)}`); }
+    if (b.won === true) { const w = isC ? CMD_WIN : SOLDIER_WIN; pts += w; parts.push(`🏆 +${fmt(w)}`); }
+    if (bon(p.id)) { pts += bon(p.id); parts.push(`➕ ${bon(p.id) > 0 ? '+' : ''}${fmt(bon(p.id))}`); }
+    res[p.id] = {pts, parts, isC};
+  }
+  return res;
+}
+function cmdTotals() {
+  const T = Object.fromEntries(S.players.map(p => [p.id, {p, total: 0, asCmd: 0, asSoldier: 0, cmds: 0, battles: 0, wins: 0, bestCmd: 0}]));
+  for (const b of cmdState().battles) {
+    if (T[b.cmd]) T[b.cmd].cmds++;
+    const res = cmdCalc(b);
+    for (const p of S.players) {
+      const x = res[p.id]; if (!x) continue;
+      const t = T[p.id]; t.total += x.pts; t.battles++;
+      if (x.isC) { t.asCmd += x.pts; t.bestCmd = Math.max(t.bestCmd, x.pts); if (b.won) t.wins++; } else t.asSoldier += x.pts;
+    }
+  }
+  return Object.values(T).sort((a, b) => b.total - a.total);
+}
+function nextCommander() {
+  const n = Object.fromEntries(S.players.map(p => [p.id, 0]));
+  for (const b of cmdState().battles) if (b.cmd in n) n[b.cmd]++;
+  return S.players.reduce((best, p) => n[p.id] < n[best.id] ? p : best, S.players[0]).id;
+}
+function cmdBoardHTML() {
+  const list = cmdTotals(), medal = ['🥇', '🥈', '🥉'];
+  return `<div class="ltable armor cmdb">
+    <div class="lt-row head cm"><div>#</div><div>Танкист</div><div class="num">Командовал</div><div class="num">Как командир</div><div class="num">Как боец</div><div class="num">Итого</div></div>
+    ${list.map((t, i) => `<div class="lt-row cm r${i + 1}"><div class="rk">${medal[i] || i + 1}</div><div class="nm">${esc(t.p.name)}</div><div class="num">${t.cmds}${t.cmds ? ` <small>(🏆 ${t.wins})</small>` : ''}</div><div class="num">${fmt(t.asCmd)}</div><div class="num">${fmt(t.asSoldier)}</div><div class="tot">${fmt(t.total)}</div></div>`).join('')}
+  </div>`;
+}
+function cmdBattleHTML(b, i) {
+  const res = cmdCalc(b), dis = VIEW ? 'disabled' : '';
+  const wl = VIEW ? (b.won === true ? '<span class="tag ok">🏆 победа</span>' : b.won === false ? '<span class="tag lost">💀 поражение</span>' : '')
+    : `<span class="wl"><button class="small ${b.won === true ? 'on' : ''}" data-cwon="${b.id}:1" title="Победа">🏆</button><button class="small ${b.won === false ? 'on lost' : ''}" data-cwon="${b.id}:0" title="Поражение">💀</button></span>`;
+  return `<div class="round armor" data-cb="${b.id}">
+    <div class="rhead"><h3>Бой ${i + 1}</h3>
+      ${VIEW ? `<span class="tag">⭐ командует ${esc(pName(b.cmd))}</span>` : `<select data-ccmd="${b.id}">${S.players.map(p => `<option value="${p.id}" ${p.id === b.cmd ? 'selected' : ''}>⭐ Командует: ${esc(p.name)}</option>`).join('')}</select>`}
+      ${wl}${VIEW ? '' : `<button class="small ghost" data-cdel="${b.id}" title="Удалить бой">🗑</button>`}</div>
+    <div class="prow cmh head"><div>Игрок</div><div>Опыт</div><div>➕ Бонус</div><div class="pts">Очки</div></div>
+    ${S.players.map(p => { const c = b.r?.[p.id] || {}, x = res[p.id]; return `<div class="prow cmh">
+      <div class="pname">${esc(p.name)}${p.id === b.cmd ? '<span class="tag">⭐ командир</span>' : ''}</div>
+      <input type="number" inputmode="numeric" placeholder="опыт" value="${esc(c.exp ?? '')}" data-cb="${b.id}" data-cp="${p.id}" data-cf="exp" ${dis}>
+      <div class="bon"><input type="number" inputmode="numeric" placeholder="0" value="${esc(c.bonus ?? '')}" data-cb="${b.id}" data-cp="${p.id}" data-cf="bonus" ${dis}>${VIEW ? '' : `<button class="small" data-cplus="${b.id}:${p.id}" title="+250 за топ">+250</button>`}</div>
+      <div class="pts" data-cout="${b.id}:${p.id}">${cmdPtsHTML(x)}</div></div>`; }).join('')}
+  </div>`;
+}
+const cmdPtsHTML = x => x ? `<b>${fmt(x.pts)}</b><span class="calc">${x.parts.join(' · ')}</span>` : '<span class="muted">—</span>';
+function cmdHTML() {
+  const bs = cmdState().battles, next = nextCommander();
+  return `<h2>🎖️ Турнир командования</h2>
+    <details class="deck"><summary>📜 Правила</summary><ul>
+      <li>Каждый бой командует один игрок: выбирает танки себе и союзникам (любые уровни) и говорит, куда ехать и кто что делает.</li>
+      <li><b>Командир</b> получает сумму опыта всех троих и +${fmt(CMD_WIN)} за победу.</li>
+      <li><b>Боец</b> получает свой опыт и +${fmt(SOLDIER_WIN)} за победу. Сливать бессмысленно: теряешь столько же, сколько командир, а третий игрок вас обоих обходит.</li>
+      <li>➕ Бонус — +250 за топ‑3 команды по опыту или урону, за топ‑1 по фрагам, танкованию или засвету. Вписывает ведущий.</li>
+      <li>Командуют все поровну: сайт сам подставляет того, кто командовал меньше всех.</li>
+    </ul></details>
+    ${cmdBoardHTML()}
+    ${VIEW ? '' : `<div class="nextb armor"><b>➕ Новый бой</b> — командует <b>${esc(pName(next))}</b><button class="primary small" data-act="cadd">Добавить бой</button></div>`}
+    <div class="rounds">${bs.length ? [...bs].reverse().map(b => cmdBattleHTML(b, bs.indexOf(b))).join('') : '<div class="empty">Боёв пока нет</div>'}</div>`;
+}
+function cmdRefresh() {
+  for (const el of document.querySelectorAll('[data-cout]')) {
+    const [bid, pid] = el.dataset.cout.split(':'), b = cmdState().battles.find(x => x.id === bid);
+    if (b) el.innerHTML = cmdPtsHTML(cmdCalc(b)[pid]);
+  }
+  const board = document.querySelector('.cmdb'); if (board) board.outerHTML = cmdBoardHTML();
+}
+
 /* ---------------- fun: battle comments, titles, radio ---------------- */
 function quip(r, R) {
   const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).filter(o => o.x);
@@ -1796,6 +1904,11 @@ const NUM_F = ['exp', ...STATS];
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.sf) { (DRAFT[t.dataset.rid] ||= {})[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
+  if (!VIEW && t.dataset.cf) {
+    const b = cmdState().battles.find(x => x.id === t.dataset.cb); if (!b) return;
+    ((b.r ||= {})[t.dataset.cp] ||= {})[t.dataset.cf] = t.value;
+    save(); return cmdRefresh();
+  }
   if (!VIEW && t.dataset.mf) {
     const r = S.rounds.find(x => x.id === t.dataset.rid), c = cell(r, t.dataset.pid), m = MS[t.dataset.mf];
     const n = Math.max(0, Math.min(m.multi ? 20 : 1, Math.round(+t.value || 0)));
@@ -1820,6 +1933,7 @@ document.addEventListener('change', e => {
   }
   if (VIEW) return;
   if (t.id === 'importFile') return importFile(t);
+  if (t.dataset.ccmd) { const b = cmdState().battles.find(x => x.id === t.dataset.ccmd); b.cmd = t.value; save(); return render(); }
   if (t.dataset.copy || t.dataset.copytgt) {
     const [rid, pid] = (t.dataset.copy || t.dataset.copytgt).split(':');
     const cur = CV.rounds?.[rid]?.copies?.[pid];
@@ -1874,7 +1988,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -1906,6 +2020,12 @@ document.addEventListener('click', e => {
   // host
   if (t.dataset.record) return recordRound(t.dataset.record);
   if (t.dataset.cact) return cardAct(t.dataset.cact, t.dataset.rid, t.dataset.stage);
+  if (t.dataset.cwon) { const [id, w] = t.dataset.cwon.split(':'), b = cmdState().battles.find(x => x.id === id), v = w === '1'; b.won = b.won === v ? undefined : v; save(); return render(); }
+  if (t.dataset.cdel) { if (!confirm('Удалить этот бой командования?')) return; cmdState().battles = cmdState().battles.filter(x => x.id !== t.dataset.cdel); save(); return render(); }
+  if (t.dataset.cplus) {
+    const [id, pid] = t.dataset.cplus.split(':'), b = cmdState().battles.find(x => x.id === id), c = ((b.r ||= {})[pid] ||= {});
+    c.bonus = String((num(c.bonus) || 0) + 250); save(); render(); return toast(`➕ ${pName(pid)}: +250`);
+  }
   if (t.dataset.rwon) {
     const [rid, w] = t.dataset.rwon.split(':'), r = S.rounds.find(x => x.id === rid), v = w === '1';
     r.won = r.won === v ? undefined : v; save(); return render();
@@ -1927,6 +2047,7 @@ document.addEventListener('click', e => {
   }
   const a = t.dataset.act;
   if (a === 'share') shareLink();
+  if (a === 'cadd') { const b = {id: uid(), cmd: nextCommander(), r: {}, at: Date.now()}; cmdState().battles.push(b); save(); render(); document.querySelector(`[data-cb="${b.id}"] input`)?.focus(); return; }
   if (a === 'next2') {
     const rid = $('#nextSel')?.value; if (!rid) return;
     setCurrent(rid);
@@ -1996,6 +2117,12 @@ async function autoEvents(r) {
 
 document.addEventListener('keydown', e => {
   const t = e.target;
+  if (e.key === 'Enter' && t.dataset?.cf && !VIEW) {
+    e.preventDefault();
+    const ins = [...t.closest('.round').querySelectorAll('input[data-cf]')], i = ins.indexOf(t);
+    if (i < ins.length - 1) { ins[i + 1].focus(); ins[i + 1].select(); }
+    return;
+  }
   if (e.key !== 'Enter' || !NUM_F.includes(t.dataset?.f) || VIEW) return;
   e.preventDefault();
   const card = t.closest('.round');
