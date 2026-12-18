@@ -138,7 +138,7 @@ input:disabled,select:disabled{opacity:.85}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .empty{padding:28px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:12px}
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1a1405;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{position:fixed;z-index:70;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1a1405;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 /* collapsed battle */
 .round{position:relative}
@@ -403,6 +403,69 @@ div.peek:not(.armor){padding:0;justify-content:flex-end}
   .row2{grid-template-columns:1fr}
   .hero svg.tank{width:160px}
 }
+
+/* 🎡 wheel */
+.wban{display:flex;align-items:center;gap:10px;padding:8px 16px;font-size:13px;background:linear-gradient(90deg,rgba(242,176,30,.16),rgba(242,176,30,.04));border-bottom:1px solid #4a3d1a;color:#f3dfa6}
+.wban b{color:var(--accent)}
+.wban .wi{font-size:22px;line-height:1}
+.wban.sm{padding:5px 16px;font-size:12px}.wban.sm .wi{font-size:16px}
+.wban button{margin-left:2px}
+.wban>span:nth-child(2){flex:1}
+.wdice{display:block;margin-top:2px;color:var(--text)}
+.wbtn{border-color:var(--accent2)!important;color:var(--accent)!important}
+.ovl{position:fixed;inset:0;z-index:40;background:rgba(6,8,4,.88);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;animation:ovin .25s ease}
+@keyframes ovin{from{opacity:0}}
+.wfx{position:fixed;inset:0;z-index:40;background:rgba(6,8,4,.88);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;cursor:pointer;animation:ovin .25s ease;transition:opacity .3s}
+.wfx.out{opacity:0}
+.wbox{text-align:center;max-width:94vw}
+.wk{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+.wwrap{position:relative;width:300px;height:300px;margin:0 auto}
+.wptr{position:absolute;left:50%;top:-18px;transform:translateX(-50%);z-index:2;color:var(--accent);font-size:28px;text-shadow:0 2px 6px #000}
+.wheel{position:relative;width:300px;height:300px;border-radius:50%;border:6px solid var(--accent2);box-shadow:0 0 50px rgba(242,176,30,.25),inset 0 0 30px rgba(0,0,0,.6);transition:transform 4s cubic-bezier(.12,.75,.12,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;font-size:20px;line-height:30px;text-align:center}
+.wheel::after{content:'🎡';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;line-height:54px;border-radius:50%;background:#14170f;border:3px solid var(--accent2);font-size:24px}
+.wres{margin-top:20px;opacity:0;transform:translateY(10px) scale(.9);transition:all .45s cubic-bezier(.2,1.4,.4,1)}
+.wfx.done .wres{opacity:1;transform:none}
+.wri{font-size:46px;line-height:1}
+.wrn{font-size:28px;font-weight:800;color:var(--accent);margin:6px 0}
+.wrd{color:var(--text);font-size:15px;max-width:440px;margin:4px auto 0}
+.wclose{font-size:12px;margin-top:14px}
+@media (max-width:480px){.wwrap,.wheel{width:250px;height:250px}.wheel span{font-size:17px}}
+/* 🏆 ceremony */
+#cer .cbox{width:min(720px,100%);text-align:center;padding:28px 20px;border:2px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at top,#2b2410 0%,#15180f 70%);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#cer .cbox.in{animation:cin .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes cin{from{opacity:0;transform:scale(.85) translateY(20px)}}
+#cer .cbox.p1{border-color:var(--gold);box-shadow:0 0 90px rgba(245,197,66,.35),0 30px 80px rgba(0,0,0,.6)}
+#cer .cbox.p2{border-color:var(--silver)}#cer .cbox.p3{border-color:var(--bronze)}
+.ck{color:var(--muted);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.cbig{font-size:clamp(28px,6vw,48px);font-weight:900;color:var(--accent);margin:8px 0;line-height:1.1}
+.cbig.sm{font-size:clamp(22px,4.5vw,34px)}
+.cico{font-size:clamp(56px,12vw,96px);line-height:1.1;margin:10px 0}
+.cico.gold{filter:drop-shadow(0 0 24px rgba(245,197,66,.7))}
+.cwho{font-size:clamp(24px,5vw,38px);font-weight:800;color:var(--text)}
+.cwho.big{font-size:clamp(34px,8vw,64px)}
+.csub{color:var(--muted);margin-top:8px;font-size:15px}.csub b{color:var(--text)}
+.cbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.cnav{display:flex;gap:10px;align-items:center;margin-top:16px}
+#cer .race{margin-top:10px}
+/* 📈 race */
+.racebox{padding:12px 14px}
+.race{width:100%;height:auto;display:block}
+.race .rsep{stroke:var(--line);stroke-dasharray:4 4}
+.race .rlab{fill:var(--muted);font-size:11px}
+.race .rname{font-size:13px;font-weight:700}.race .rv{fill:var(--muted);font-weight:400}
+/* 🏛️ hall of fame */
+#hofv{z-index:45;justify-content:flex-start;overflow:auto}
+.hofbox{width:min(760px,100%);margin:20px auto}
+.hofh{display:flex;justify-content:space-between;align-items:center;font-size:28px;font-weight:900;color:var(--accent);margin-bottom:12px}
+.hofc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.hofe{padding:14px 16px;margin-bottom:12px}
+.hofn{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.hofn b{font-size:18px}.hofn .muted{font-size:12px;flex:1}
+.hofp{display:grid;gap:4px;margin:10px 0}
+.hofp>div{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.03)}
+.hofp>div.g{background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.35)}
+.hofp .tv{font-weight:800;font-variant-numeric:tabular-nums}
+.hofm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:4px}.hofm b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -472,7 +535,9 @@ async function fetchRemote() {
   const h = VIEW ? {} : {'x-admin-key': adminKey()};
   const r = await fetch('/api/state' + (PIN ? '?pin=' + encodeURIComponent(PIN) : ''), {cache: 'no-store', headers: h});
   if (!r.ok) throw new Error(r.status);
-  return r.json(); // {state, cards}
+  const j = await r.json(); // {state, cards, hof}
+  if (Array.isArray(j.hof)) HOF = j.hof;
+  return j;
 }
 // remember phase changes to animate them (reveal / open cards)
 function setCV(v) {
@@ -536,8 +601,10 @@ function pickLabel(r) {
 const STAGE_NAME = {1: 'I', 2: 'II', 3: 'Финал'};
 
 /* ---------------- cards ---------------- */
-const {CARDS, ATTACK, MAXDRAW, MISSIONS} = window.TT;
+const {CARDS, ATTACK, MAXDRAW, MISSIONS, WHEEL} = window.TT;
 const MS = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
+const WH = Object.fromEntries(WHEEL.map(w => [w.id, w]));
+const wheelOf = r => r.stage !== 3 && WH[r.wheel] || null; // 🎡 condition of a battle
 // 🎖️ mission points of one player in one battle
 const missionPts = c => Object.entries(c?.m || {}).reduce((s, [id, n]) => s + (MS[id]?.pts || 0) * n, 0);
 const missionList = c => Object.entries(c?.m || {}).filter(([id, n]) => MS[id] && n > 0);
@@ -719,6 +786,25 @@ function calcRound(r, ctx = {}) {
     }
   }
   if (P.some(p => has(p.id, 'he'))) for (const p of P) if (first(p.id)) m(p.id, '🧨 ×1.5', 'win', 1.5);
+  // 🎡 wheel condition (multipliers; flat ones are added with the missions)
+  const W = wheelOf(r);
+  if (W) for (const p of P) {
+    const pid = p.id, wi = W.i, fx = W.fx; if (eff[pid] == null) continue;
+    const topF = (f, k) => { const t = top(pid, f); if (t == null) m(pid, `${wi} ⏳`, 'pend'); else if (t) m(pid, `${wi} ×${k}`, 'win', k); };
+    if (fx === 'first') { if (first(pid)) m(pid, `${wi} первый ×1.5`, 'win', 1.5); }
+    else if (fx === 'dmg13') topF('dmg', 1.3);
+    else if (fx === 'dmg' || fx === 'blk' || fx === 'spot') topF(fx, 1.5);
+    else if (fx === 'alive') { if (C[pid].alive) m(pid, `${wi} выжил +30%`, 'win', 1.3); }
+    else if (fx === 'alive50') { if (C[pid].alive) m(pid, `${wi} выжил +50%`, 'win', 1.5); }
+    else if (fx === 'team') { const w = r.won; if (w == null) m(pid, `${wi} ⏳ исход боя`, 'pend'); else if (w) m(pid, `${wi} победа ×1.3`, 'win', 1.3); else m(pid, `${wi} поражение ×0.8`, 'lose', 0.8); }
+    else if (fx === 'gold') m(pid, `${wi} ×1.5`, 'win', 1.5);
+    else if (fx === 'under') { if (last(pid)) m(pid, `${wi} последний ×2`, 'win', 2); }
+    else if (fx === 'king') {
+      const ls = leaders.filter(l => l !== pid && eff[l] != null);
+      if (ls.length && !leaders.includes(pid) && eff[pid] > Math.max(...ls.map(l => eff[l]))) m(pid, `${wi} обогнал лидера +30%`, 'win', 1.3);
+    }
+    else if (fx === 'dice') { const f = r.wheelX?.[pid]; if (f) m(pid, `${wi} ×${f}`, f >= 1 ? 'win' : 'lose', f); }
+  }
   for (const a of A.filter(a => a.id === 'pick' && !a.blocked)) {
     if (!known) { ok(a.c, 'pending'); continue; }
     const f = first(a.to);
@@ -788,9 +874,10 @@ function calcRound(r, ctx = {}) {
   for (const p of P) {
     const x = res[p.id]; if (!x) continue;
     x.mpts = 0;
-    const ms = missionList(C[p.id]);
-    for (const [id, n] of ms) x.mpts += MS[id].pts * n;
-    if (ms.length) { x.pts += x.mpts; x.mods.push({t: `🎖️ ${x.mpts >= 0 ? '+' : '−'}${fmt(Math.abs(x.mpts))}`, c: x.mpts >= 0 ? 'win' : 'lose', tip: ms.map(([id, n]) => `${MS[id].n}${n > 1 ? ' ×' + n : ''}: ${MS[id].pts * n > 0 ? '+' : ''}${MS[id].pts * n}`).join('\n')}); }
+    const ms = missionList(C[p.id]), mx = W?.fx === 'missions' ? 2 : 1;
+    for (const [id, n] of ms) x.mpts += MS[id].pts * n * mx;
+    if (ms.length) { x.pts += x.mpts; x.mods.push({t: `🎖️ ${x.mpts >= 0 ? '+' : '−'}${fmt(Math.abs(x.mpts))}${mx > 1 ? ' (×2)' : ''}`, c: x.mpts >= 0 ? 'win' : 'lose', tip: ms.map(([id, n]) => `${MS[id].n}${n > 1 ? ' ×' + n : ''}: ${MS[id].pts * n * mx > 0 ? '+' : ''}${MS[id].pts * n * mx}`).join('\n')}); }
+    if (W?.fx === 'hunt') { const fr = num(C[p.id].frag); if (fr == null) x.mods.push({t: `${W.i} ⏳ фраги`, c: 'pend'}); else if (fr > 0) { x.hpts = fr * 200; x.pts += x.hpts; x.mods.push({t: `${W.i} +${fmt(x.hpts)}`, c: 'win'}); } }
   }
   return res;
 }
@@ -888,7 +975,7 @@ function reportMD() {
     for (const r of s1) {
       if (!played(r)) { L(`| ${r.lvl} | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(() => '—').join(' | ')} | не сыгран |`); continue; }
       const best = S.players.reduce((b, p) => (R[r.id][p.id]?.exp ?? -1) > (R[r.id][b.id]?.exp ?? -1) ? p : b);
-      L(`| **${r.lvl}** | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(p => { const x = R[r.id][p.id]; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}` : '—'; }).join(' | ')} | ${N(best.id)} |`);
+      L(`| **${r.lvl}**${wheelOf(r) ? ' ' + wheelOf(r).i : ''} | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(p => { const x = R[r.id][p.id]; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}` : '—'; }).join(' | ')} | ${N(best.id)} |`);
     }
     L('', `**Итог ступени:** ${list.slice().sort((a, b) => b.t.s1 - a.t.s1).map(x => `${N(x.p.id)} — ${fmt(x.t.s1)}`).join(' · ')}`, '');
   }
@@ -900,9 +987,11 @@ function reportMD() {
     s2.forEach((r, i) => {
       const c = cat(r.catId);
       const best = S.players.reduce((b, p) => (R[r.id][p.id]?.exp ?? -1) > (R[r.id][b.id]?.exp ?? -1) ? p : b);
-      L(`| ${i + 1} | ${md(c?.name)}${c?.unique ? ' ⭐' : ''} | ${N(r.chooser)} | ${S.players.map(p => { const x = R[r.id][p.id]; const me = p.id === r.chooser && c?.unique ? ' *(на ' + md(c.name) + ')*' : ''; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}${me}` : '—'; }).join(' | ')} | ${played(r) ? N(best.id) : '—'} |`);
+      L(`| ${i + 1} | ${md(c?.name)}${c?.unique ? ' ⭐' : ''}${wheelOf(r) ? ' ' + wheelOf(r).i : ''} | ${N(r.chooser)} | ${S.players.map(p => { const x = R[r.id][p.id]; const me = p.id === r.chooser && c?.unique ? ' *(на ' + md(c.name) + ')*' : ''; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}${me}` : '—'; }).join(' | ')} | ${played(r) ? N(best.id) : '—'} |`);
     });
     L('', `⭐ — уникальный класс: каждый играет на нём сам.`, '');
+    const wl = S.rounds.filter(r => played(r) && wheelOf(r));
+    if (wl.length) L(`🎡 Колесо условий: ${[...new Set(wl.map(r => r.wheel))].map(id => `${WH[id].i} ${WH[id].n}`).join(' · ')}`, '');
     L(`**Итог ступени:** ${list.slice().sort((a, b) => b.t.s2 - a.t.s2).map(x => `${N(x.p.id)} — ${fmt(x.t.s2)}`).join(' · ')}`, '');
   }
 
@@ -1005,11 +1094,12 @@ function render() {
   const before = captureBoard();
   renderRaw();
   afterRender(before);
+  wheelWatch(); cerWatch();
 }
 
 function renderRaw() {
   const app = $('#app');
-  if (VIEW && !S) { app.innerHTML = `<div class="hazard"></div><section class="hero armor" style="margin-top:10px;text-align:center;padding:50px 20px"><div class="kicker">Взводный турнир · World of Tanks</div><h1>Турнир <span>скоро начнётся</span></h1><p class="muted">Страница обновится сама, как только ведущий создаст турнир.</p></section>`; return; }
+  if (VIEW && !S) { app.innerHTML = `<div class="hazard"></div><section class="hero armor" style="margin-top:10px;text-align:center;padding:50px 20px"><div class="kicker">Взводный турнир · World of Tanks</div><h1>Турнир <span>скоро начнётся</span></h1><p class="muted">Страница обновится сама, как только ведущий создаст турнир.</p>${HOF.length ? '<button data-hof="open">🏛️ Зал славы</button>' : ''}</section>`; return; }
   if (!S || EDITING) { app.innerHTML = setupHTML(); return; }
   const {R, T} = compute();
   app.innerHTML = `
@@ -1027,10 +1117,12 @@ function renderRaw() {
       <div class="radio"><span class="rlbl">📻 Радио взвода</span><span id="radio">${RADIO[0]}</span></div>
       <svg class="tank" data-act="fire" viewBox="0 0 240 110" fill="currentColor"><rect x="20" y="62" width="200" height="30" rx="15"/><rect x="40" y="44" width="160" height="22" rx="4"/><rect x="80" y="22" width="80" height="26" rx="8"/><rect x="150" y="30" width="90" height="8" rx="3"/><g fill="#000"><circle cx="45" cy="77" r="9"/><circle cx="75" cy="77" r="9"/><circle cx="105" cy="77" r="9"/><circle cx="135" cy="77" r="9"/><circle cx="165" cy="77" r="9"/><circle cx="195" cy="77" r="9"/></g></svg>
     </section>
-      ${VIEW ? `<div class="toolbar"><button data-act="report">📜 Отчёт о турнире (.md)</button></div>` : `<div class="toolbar">
+      ${VIEW ? `<div class="toolbar">${S.rounds.some(r => r.closed) ? '<button class="primary" data-cer="open">🏆 Церемония</button>' : ''}<button data-hof="open">🏛️ Зал славы</button><button data-act="report">📜 Отчёт о турнире (.md)</button></div>` : `<div class="toolbar">
         <button class="primary" data-act="share">🔗 Ссылка для зрителей</button>
         <button data-act="links" class="${LINKS ? 'on' : ''}">🎮 Ссылки игроков</button>
         <button data-act="report">📜 Отчёт (.md)</button>
+        <button data-cer="open" title="Номинации, гонка очков и подиум — зрители увидят её у себя">🏆 Церемония</button>
+        <button data-hof="open">🏛️ Зал славы</button>
         <button data-act="edit">⚙️ Настройки</button>
         <button data-act="export">⬇️ Бэкап (.json)</button>
         <button data-act="import">⬆️ Импорт</button>
@@ -1219,6 +1311,7 @@ function statsHTML() {
       ${rows.map(x => `<div class="lt-row st"><div class="nm">${esc(x.p.name)}</div><div class="num">${x.n}</div>${STF.map(([f]) => cellv(x, f, show(x, f))).join('')}${cellv(x, 'alive', x.n ? (sum ? `${x.alive} <small>(${Math.round(x.alive / x.n * 100)}%)</small>` : Math.round(x.alive / x.n * 100) + '%') : '—')}</div>`).join('')}
     </div>
     <p class="muted" style="font-size:12px;margin:6px 0 0">${sum ? 'Сумма по всем записанным боям.' : 'Среднее за бой по записанным боям.'} Подсвечен лучший в каждой графе.</p>
+    ${raceHTML()}
     <h2>🏆 Топ</h2>
     <div class="tops">${top}</div>
     ${highlightsHTML()}`;
@@ -1333,6 +1426,69 @@ function openBanner(r) {
   }
   return out.length ? `<div class="heban ${FX.open.has(r.id) ? 'pulse' : ''}">${out.join('<br>')}</div>` : '';
 }
+/* ---------------- 🎡 wheel of conditions ---------------- */
+function wheelBanner(r, small) {
+  const w = wheelOf(r); if (!w) return '';
+  const dice = w.fx === 'dice' && r.wheelX ? ` <span class="wdice">${S.players.map(p => `${esc(p.name)} <b>×${r.wheelX[p.id]}</b>`).join(' · ')}</span>` : '';
+  const ctl = VIEW || r.closed ? '' : ` <button class="small ghost" data-wheel="${r.id}" title="Крутить ещё раз">🔄</button><button class="small ghost" data-wheeloff="${r.id}" title="Убрать условие">✕</button>`;
+  return `<div class="wban ${small ? 'sm' : ''}"><span class="wi">${w.i}</span><span><b>${esc(w.n)}</b> — ${esc(w.d)}${dice}</span>${ctl}</div>`;
+}
+function wheelCtl(r) {
+  if (VIEW || r.stage === 3 || r.closed || r.wheel) return '';
+  return `<button class="small wbtn" data-wheel="${r.id}" title="Случайное условие на весь бой — крутить до выбора карт">🎡 Колесо</button>`;
+}
+// no repeats of the last 4 conditions
+function wheelPick() {
+  const used = S.rounds.filter(r => r.wheel).sort((a, b) => (b.wheelAt || 0) - (a.wheelAt || 0)).slice(0, 4).map(r => r.wheel);
+  const pool = WHEEL.filter(w => !used.includes(w.id));
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function spinWheel(rid) {
+  const r = S.rounds.find(x => x.id === rid), w = wheelPick();
+  r.wheel = w.id; r.wheelAt = Date.now();
+  if (w.fx === 'dice') r.wheelX = Object.fromEntries(S.players.map(p => [p.id, [0.5, 0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 6)]]));
+  else delete r.wheelX;
+  WSEEN[rid] = r.wheelAt; save();
+  wheelFX(r, () => render());
+}
+const WSEEN = {}; // rid -> wheelAt already shown (viewers animate new spins)
+function wheelWatch() {
+  if (!S) return;
+  const first = !wheelWatch.init; wheelWatch.init = true;
+  for (const r of S.rounds) {
+    if (!r.wheel || WSEEN[r.id] === r.wheelAt) continue;
+    WSEEN[r.id] = r.wheelAt;
+    if (!first && !r.closed && Date.now() - (r.wheelAt || 0) < 60000) wheelFX(r);
+  }
+}
+function wheelFX(r, done) {
+  const w = wheelOf(r); if (!w) return done?.();
+  const n = WHEEL.length, seg = 360 / n, idx = WHEEL.findIndex(x => x.id === w.id);
+  const cols = ['#3a2f1a', '#24301f'];
+  const grad = WHEEL.map((x, i) => `${cols[i % 2]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+  const el = document.createElement('div');
+  el.className = 'wfx';
+  el.innerHTML = `<div class="wbox"><div class="wk">🎡 Колесо условий · ${esc(STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень')} · ${esc(roundShort(r))}</div>
+    <div class="wwrap"><div class="wptr">▼</div><div class="wheel" style="background:conic-gradient(${grad})">${WHEEL.map((x, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(-118px) rotate(${-(i * seg + seg / 2)}deg)">${x.i}</span>`).join('')}</div></div>
+    <div class="wres"><div class="wri">${w.i}</div><div class="wrn">${esc(w.n)}</div><div class="wrd">${esc(w.d)}</div>${w.fx === 'dice' && r.wheelX ? `<div class="wrd">${S.players.map(p => `${esc(p.name)} <b>×${r.wheelX[p.id]}</b>`).join(' · ')}</div>` : ''}</div>
+    <div class="muted wclose">нажми, чтобы закрыть</div></div>`;
+  document.body.appendChild(el);
+  const wh = el.querySelector('.wheel');
+  const end = 360 * 6 + (360 - (idx * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; el.classList.add('out'); setTimeout(() => el.remove(), 300); done?.(); };
+  el.addEventListener('click', close);
+  requestAnimationFrame(() => requestAnimationFrame(() => { wh.style.transform = `rotate(${reduceMotion ? end % 360 : end}deg)`; }));
+  setTimeout(() => { el.classList.add('done'); confetti(el.querySelector('.wres'), 40); }, reduceMotion ? 50 : 4200);
+  setTimeout(close, reduceMotion ? 3000 : 9000);
+}
+function wheelRulesHTML() {
+  return `<details class="deck"><summary>🎡 Колесо условий</summary>
+    <p class="muted" style="margin:8px 0">Перед каждым боем I и II ступени (до выбора карт) ведущий крутит колесо — выпадает условие на весь взвод. Последние 4 условия не повторяются. В финале колеса нет.</p>
+    <div class="dl">${WHEEL.map(w => `<div><span class="ci">${w.i}</span><b>${w.n}</b> — ${w.d}</div>`).join('')}</div>
+  </details>`;
+}
+
 // after the reveal: who attacked whom
 function attackLog(r) {
   if (phase(r) !== 'revealed') return '';
@@ -1359,7 +1515,8 @@ function footHint(r) {
     revealed: S.players.some(p => tableOf(r)[p.id].some(c => c.joker && !c.id)) ? '🃏 Выбери, что копирует Джокер (игрок может выбрать и сам у себя), потом запиши бой' : 'Допиши статистику, если просят, и запиши бой'}[phase(r)];
 }
 
-const needsOf = r => { const E = tableOf(r); return STATS.filter(f => S.players.some(p => E[p.id].some(c => c.id === f))); };
+const WNEED = {dmg13: 'dmg', dmg: 'dmg', blk: 'blk', spot: 'spot', hunt: 'frag'};
+const needsOf = r => { const E = tableOf(r), w = WNEED[wheelOf(r)?.fx]; return STATS.filter(f => f === w || S.players.some(p => E[p.id].some(c => c.id === f))); };
 const SF = [['dmg', '💥', 'урон'], ['blk', '🧱', 'броня'], ['spot', '🔦', 'засвет'], ['frag', '💀', 'фраги']];
 const subOf = (r, pid) => CV.stats?.[r.id]?.[pid];
 function xrowHTML(r, p) {
@@ -1426,7 +1583,7 @@ function roundCard(r, R, T, title, extra = '') {
     const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).sort((a, b) => b.x.pts - a.x.pts || b.x.exp - a.x.exp);
     return `
       <div class="round armor closed" data-card="${r.id}">
-        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${openBanner(r)}${attackLog(r)}
+        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${wheelBanner(r, true)}${openBanner(r)}${attackLog(r)}
         <div class="sum">${xs.map((o, i) => `
           <div class="sp ${i === 0 ? 'top' : ''}">
             <span class="m">${['🥇','🥈','🥉'][i] || i + 1}</span>
@@ -1440,7 +1597,7 @@ function roundCard(r, R, T, title, extra = '') {
   }
   return `
     <div class="round armor ${S.current === r.id ? 'now' : ''}" data-card="${r.id}">
-      <div class="rhead"><h3>${title}</h3>${S.current === r.id ? '<span class="tag nowt">▶ сейчас</span>' : ''}${phaseTag(r)}${extra}${wonCtl(r)}</div>${openBanner(r)}${attackLog(r)}
+      <div class="rhead"><h3>${title}</h3>${S.current === r.id ? '<span class="tag nowt">▶ сейчас</span>' : ''}${phaseTag(r)}${extra}${wheelCtl(r)}${wonCtl(r)}</div>${wheelBanner(r)}${openBanner(r)}${attackLog(r)}
       <div class="prow s2 head"><div>Игрок</div><div>Опыт</div><div>${r.stage === 3 ? '' : 'Карты'}</div><div class="pts">Очки</div></div>
       ${S.players.map((p, k) => { const cl = cell(r, p.id); return `
         <div class="prow s2">
@@ -1460,21 +1617,21 @@ function missionsRulesHTML() {
   </details>`;
 }
 function rulesHTML() {
-  const list = kind => Object.values(CARDS).filter(k => k.k === kind).map(k => `<div><span class="ci">${k.i}</span><b>${k.n}</b> — ${k.d}</div>`).join('');
+  const list = kind => Object.values(CARDS).filter(k => k.k === kind && !k.old).map(k => `<div><span class="ci">${k.i}</span><b>${k.n}</b> — ${k.d}</div>`).join('');
   return `<details class="deck"><summary>🃏 Как работают карты</summary>
     <ul>
       <li>У каждого своя колода: состав у всех одинаковый, порядок случайный. Старт — 5 карт, после каждого боя +2 (одна 🟢 и одна 🔴/🟣): в I ступени после боёв 1–5, во II — после боёв 1–8. Карты не сгорают и переходят дальше, в финале карт нет.</li>
       <li>За бой — до 2 карт: одна 🟢 и одна 🔴. 🟣 козырь — на место любой.</li>
-      <li>Карты выбирают <b>тайно</b> по своей ссылке. Когда все готовы, сразу открываются только 🧨 🎯 🧭 (и 🪞/🛡️, если ими ответили на 🎯). Остальное — рубашкой вверх до конца боя.</li>
+      <li>Карты выбирают <b>тайно</b> по своей ссылке. Когда все готовы, сразу открываются только 🎯 🧭 (и 🪞/🛡️, если ими ответили на 🎯). Остальное — рубашкой вверх до конца боя.</li>
       <li>👑 Атаки на лидера турнира на 25% сильнее. 🔁 Последний по опыту в бою раз за турнир может вернуть себе сыгранную карту. 🩹 Последнее место после I ступени получает ещё одного 🃏 Джокера. 🏁 Последнее место после II ступени играет финал на ×2.5 вместо ×2.</li>
       <li>🎯 Выбор танка нельзя на Арте, ЛТ, КВ-2 и БТ-7 арт. — там танк задан категорией.</li>
       <li>Урон/блок/засвет/фраги — ничья не считается, нужно быть строго лучше всех.</li>
-      <li>Порядок: 🔄 обмен → 🧛 вампир → множитель уровня → бонусы карт → ⚔️ дуэли → 🌪️ хаос.</li>
+      <li>Порядок: 🔄 обмен → 🧛 вампир → множитель уровня → бонусы карт и 🎡 колеса → ⚔️ дуэли → 🌪️ хаос → 🎖️ миссии.</li>
     </ul>
     <h4>🟢 На себя</h4><div class="dl">${list('g')}</div>
     <h4>🔴 Атака и защита</h4><div class="dl">${list('r')}</div>
     <h4>🟣 Козыри</h4><div class="dl">${list('x')}</div>
-  </details>${missionsRulesHTML()}`;
+  </details>${wheelRulesHTML()}${missionsRulesHTML()}`;
 }
 
 /* ---------------- player screen (?p=PIN) ---------------- */
@@ -1496,6 +1653,7 @@ function playerHTML() {
   const choosing = live.some(r => (phase(r) === 'picking' && !me.picks[r.id]?.ready) || me.spy?.[r.id]);
   return `<section class="me armor">
     <div class="me-h"><span class="kicker">Ты играешь за</span> <b>${esc(pName(me.pid))}</b> <span class="cleft">🃏 ${me.hand.length} в руке</span></div>
+    ${S.rounds.filter(r => !r.closed && r.wheel && (r.id === S.current || live.includes(r))).map(r => `<div class="pk-t" style="margin-top:6px">🎡 Условие боя · ${esc(roundShort(r))}</div>${wheelBanner(r)}`).join('')}
     ${live.map(r => pickRoundHTML(r, me)).join('')}${jokerHTML(me)}${statFormHTML(me)}
     ${live.length || S.rounds.some(r => r.id === S.current && !r.closed) ? '' : '<p class="muted">Сейчас ничего не нужно — ведущий откроет следующий бой.</p>'}
     ${choosing ? '' : `<div class="hand-l">Твоя рука <span class="muted">· ${nextDrawHint()}</span></div>
@@ -1875,6 +2033,7 @@ function setupHTML() {
       <div class="btns">
         <button class="primary" type="submit">${e ? 'Сохранить' : 'Создать турнир'}</button>
         ${e ? `<button type="button" data-act="cancelEdit">Отмена</button>` : `<button type="button" data-act="import">⬆️ Импорт из файла</button>`}
+        ${HOF.length ? '<button type="button" data-hof="open">🏛️ Зал славы</button>' : ''}
       </div>
     </form>`;
 }
@@ -1897,6 +2056,197 @@ function refresh() {
   for (const el of document.querySelectorAll('[data-record]')) {
     el.disabled = !isPlayed(S.rounds.find(x => x.id === el.dataset.record));
   }
+}
+
+
+/* ---------------- 📈 race chart ---------------- */
+const PCOL = ['#f2b01e', '#7bd35f', '#86b6ea', '#ff5a3c', '#c58bf2', '#ece9d8', '#4fd1c5', '#f687b3'];
+function raceData() {
+  const {R} = compute();
+  const done = S.rounds.filter(r => r.closed && isPlayed(r)).sort((a, b) => (a.stage === 3) - (b.stage === 3) || (a.closedAt || 0) - (b.closedAt || 0));
+  const run = Object.fromEntries(S.players.map(p => [p.id, 0]));
+  const out = [{r: null, v: {...run}}];
+  for (const r of done) { for (const p of S.players) run[p.id] += R[r.id][p.id]?.pts || 0; out.push({r, v: {...run}}); }
+  return out;
+}
+function leadChanges(d) {
+  let prev = null, n = 0;
+  for (const x of d.slice(1)) {
+    const mx = Math.max(...Object.values(x.v)), ls = S.players.filter(p => x.v[p.id] === mx);
+    if (ls.length !== 1) continue;
+    if (prev && prev !== ls[0].id) n++;
+    prev = ls[0].id;
+  }
+  return n;
+}
+function raceSVG() {
+  const d = raceData(); if (d.length < 3) return '';
+  const W = 680, H = 260, L = 10, RP = 110, T = 14, B = 26;
+  const all = d.flatMap(x => Object.values(x.v)), max = Math.max(1, ...all), min = Math.min(0, ...all);
+  const X = i => L + i * (W - L - RP) / (d.length - 1), Y = v => T + (1 - (v - min) / (max - min || 1)) * (H - T - B);
+  const out = [];
+  // stage separators
+  for (let i = 1; i < d.length; i++) {
+    const a = d[i - 1].r?.stage ?? 1, b = d[i].r.stage;
+    if (i === 1 || a !== b) out.push(`<line x1="${X(i - 1) + 2}" x2="${X(i - 1) + 2}" y1="${T}" y2="${H - B}" class="rsep"/><text x="${X(i - 1) + 6}" y="${H - 8}" class="rlab">${b === 3 ? 'Финал' : b === 2 ? 'II ступень' : 'I ступень'}</text>`);
+  }
+  out.push(`<line x1="${L}" x2="${W - RP}" y1="${Y(0)}" y2="${Y(0)}" class="rsep"/>`);
+  const ends = [];
+  S.players.forEach((p, k) => {
+    const col = PCOL[k % PCOL.length];
+    out.push(`<polyline fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${d.map((x, i) => `${X(i).toFixed(1)},${Y(x.v[p.id]).toFixed(1)}`).join(' ')}"/>`);
+    out.push(`<circle cx="${X(d.length - 1)}" cy="${Y(d[d.length - 1].v[p.id])}" r="4.5" fill="${col}"/>`);
+    ends.push({p, col, y: Y(d[d.length - 1].v[p.id]), v: d[d.length - 1].v[p.id]});
+  });
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  for (const e of ends) out.push(`<text x="${X(d.length - 1) + 9}" y="${e.y + 4}" fill="${e.col}" class="rname">${esc(e.p.name)} <tspan class="rv">${fmt(e.v)}</tspan></text>`);
+  return `<svg class="race" viewBox="0 0 ${W} ${H}" role="img" aria-label="График очков по боям">${out.join('')}</svg>`;
+}
+function raceHTML() {
+  const d = raceData(); if (d.length < 3) return '';
+  const n = leadChanges(d);
+  return `<h2>📈 Гонка очков</h2><div class="armor racebox">${raceSVG()}<p class="muted" style="font-size:12px;margin:4px 0 0">Сумма очков после каждого записанного боя${n ? ` · лидер менялся ${n} ${n === 1 ? 'раз' : n < 5 ? 'раза' : 'раз'}` : ''}.</p></div>`;
+}
+
+/* ---------------- 🏆 ceremony ---------------- */
+function nominations() {
+  const {rows, rec} = statsData(), {R} = compute(), out = [];
+  const best = (f, i, n, unit) => {
+    const list = rows.filter(x => x[f] > 0).sort((a, b) => b[f] - a[f]); if (!list.length) return;
+    const v = list[0][f], who = list.filter(x => x[f] === v).map(x => x.p.name);
+    if (who.length < S.players.length || S.players.length < 2) out.push({i, n, who, v: `${fmt(v)} ${unit}`}); // all tied = nobody stands out
+  };
+  best('dmg', '💥', 'Главный дамагер', 'урона');
+  best('frag', '💀', 'Мясник', 'фрагов');
+  best('blk', '🧱', 'Стальная стена', 'заблокировано');
+  best('spot', '🔦', 'Глаза взвода', 'урона по засвету');
+  best('alive', '❤️', 'Бессмертный', 'раз выжил до конца');
+  best('mpts', '🎖️', 'Охотник за медалями', 'очков миссий');
+  if (rec.exp) out.push({i: '⭐', n: 'Бой турнира', who: [pName(rec.exp.pid)], v: `${fmt(rec.exp.v)} опыта · ${roundShort(rec.exp.r)}`});
+  const cw = {}, cl = {};
+  for (const r of S.rounds.filter(r => r.closed && r.stage !== 3)) for (const p of S.players) for (const c of R[r.id][p.id]?.cards || []) {
+    if (c.cs === 'win') cw[p.id] = (cw[p.id] || 0) + 1;
+    if (c.cs === 'lose') cl[p.id] = (cl[p.id] || 0) + 1;
+  }
+  const cnt = (m, i, n, unit) => { const v = Math.max(0, ...Object.values(m)); if (v && S.players.filter(p => m[p.id] === v).length < S.players.length) out.push({i, n, who: S.players.filter(p => m[p.id] === v).map(p => p.name), v: `${v} ${unit}`}); };
+  cnt(cw, '🃏', 'Король карт', 'сработавших карт');
+  cnt(cl, '🍀', 'Невезучий', 'карт ушли в молоко');
+  if (S.cmd?.battles?.length) { const t = cmdTotals().filter(x => x.cmds).sort((a, b) => b.asCmd / b.cmds - a.asCmd / a.cmds)[0]; if (t) out.push({i: '🎖️', n: 'Лучший командир', who: [t.p.name], v: `${fmt(t.asCmd / t.cmds)} очков в среднем за командование`}); }
+  return out;
+}
+function cerSteps() {
+  const {T} = compute(), list = ranked(T);
+  const pl = list.filter(x => x.place <= 3).reverse();
+  return [{k: 'intro'}, ...nominations().map(n => ({k: 'nom', n})), ...(raceData().length >= 3 ? [{k: 'race'}] : []), ...pl.map(x => ({k: 'place', x})), {k: 'end'}];
+}
+const CER = {open: false, step: 0, follow: false, dismissed: null};
+const cerCtrl = () => !CER.follow;
+function cerStepHTML(st) {
+  const sd = statsData(), done = S.rounds.filter(r => r.closed).length;
+  if (st.k === 'intro') return `<div class="ck">🎺 Церемония награждения</div><div class="cbig">${esc(S.name)}</div>
+    <div class="csub">Сыграно боёв: <b>${done}</b>${sd.games ? ` · побед взвода: <b>${sd.wins}</b> из ${sd.games}` : ''}</div><div class="cico">🏆</div>`;
+  if (st.k === 'nom') return `<div class="ck">Номинация</div><div class="cico">${st.n.i}</div><div class="cbig">${esc(st.n.n)}</div>
+    <div class="cwho">${st.n.who.map(esc).join(' и ')}</div><div class="csub">${esc(st.n.v)}</div>`;
+  if (st.k === 'race') { const n = leadChanges(raceData()); return `<div class="ck">📈 Как это было</div><div class="cbig sm">Гонка турнира</div>${raceSVG()}<div class="csub">${n ? `Лидер менялся ${n} ${n === 1 ? 'раз' : n < 5 ? 'раза' : 'раз'}` : 'Лидер не отдал первое место ни разу'}</div>`; }
+  if (st.k === 'place') { const x = st.x; return `<div class="ck">${x.place === 1 ? '👑 Чемпион турнира' : x.place + ' место'}</div><div class="cico ${x.place === 1 ? 'gold' : ''}">${['🥇', '🥈', '🥉'][x.place - 1]}</div>
+    <div class="cwho big">${esc(x.p.name)}</div><div class="csub"><b>${fmt(x.t.total)}</b> очков · I ступень ${fmt(x.t.s1)} · II ступень ${fmt(x.t.s2)} · финал ${fmt(x.t.s3)}</div>`; }
+  const saved = HOF.some(h => h.id === S.hofId);
+  return `<div class="ck">Конец</div><div class="cico">🏛️</div><div class="cbig sm">Спасибо за турнир!</div>
+    <div class="csub">${saved ? 'Турнир уже в Зале славы.' : VIEW ? 'Ведущий сохранит турнир в Зал славы.' : 'Сохрани турнир в Зал славы — он останется там и после «Нового турнира».'}</div>
+    <div class="cbtns">${VIEW ? '' : `<button class="primary" data-hof="save">🏛️ ${saved ? 'Обновить в Зале славы' : 'Сохранить в Зал славы'}</button>`}<button data-hof="open">Открыть Зал славы</button></div>`;
+}
+function cerRender(fx) {
+  if (!CER.open || !S) return;
+  let el = $('#cer');
+  if (!el) { el = document.createElement('div'); el.id = 'cer'; el.className = 'ovl'; document.body.appendChild(el); }
+  const steps = cerSteps(); CER.step = Math.min(CER.step, steps.length - 1);
+  const st = steps[CER.step];
+  el.innerHTML = `<div class="cbox ${fx ? 'in' : ''} ${st.k === 'place' ? 'p' + st.x.place : ''}">${cerStepHTML(st)}</div>
+    <div class="cnav">${cerCtrl() ? `<button data-cer="prev" ${CER.step ? '' : 'disabled'}>◀</button><span class="muted">${CER.step + 1} / ${steps.length}</span>${CER.step < steps.length - 1 ? '<button class="primary" data-cer="next">Дальше ▶</button>' : ''}` : '<span class="muted">🎙️ Церемонию ведёт ведущий</span>'}<button data-cer="close" title="Закрыть">✕</button></div>`;
+  if (fx && st.k === 'place') {
+    const box = el.querySelector('.cbox');
+    setTimeout(() => { confetti(box, st.x.place === 1 ? 160 : 50); if (st.x.place === 1) { setTimeout(() => confetti(box, 120), 700); floaters(box, '👑', 10); } }, 350);
+  }
+}
+function cerOpen() {
+  CER.open = true; CER.step = 0; CER.follow = false;
+  if (!VIEW) { S.cer = {on: true, step: 0, at: Date.now()}; save(); }
+  cerRender(true);
+}
+function cerGo(d) {
+  const n = cerSteps().length, s0 = CER.step;
+  CER.step = Math.max(0, Math.min(n - 1, CER.step + d));
+  if (CER.step === s0) return;
+  if (!VIEW && S.cer) { S.cer.step = CER.step; save(); }
+  cerRender(true);
+}
+function cerClose() {
+  if (CER.follow && S?.cer) CER.dismissed = S.cer.at;
+  CER.open = false; CER.follow = false; $('#cer')?.remove();
+  if (!VIEW && S?.cer) { S.cer = null; save(); }
+}
+// viewers and players follow the host's ceremony
+function cerWatch() {
+  if (!S && CER.open) { CER.open = false; CER.follow = false; $('#cer')?.remove(); }
+  if (!VIEW || !S) return;
+  const c = S.cer;
+  if (c?.on && CER.dismissed !== c.at) {
+    if (CER.open && !CER.follow) return; // watching on their own
+    const ch = !CER.open || CER.step !== c.step;
+    CER.open = true; CER.follow = true; CER.step = c.step;
+    if (ch) cerRender(true);
+  } else if (CER.follow) { CER.open = false; CER.follow = false; $('#cer')?.remove(); }
+}
+
+/* ---------------- 🏛️ hall of fame (survives «Новый турнир») ---------------- */
+let HOF = [];
+let HOFOPEN = false;
+function loadHofLocal() { try { return JSON.parse(localStorage.getItem('tank-hof')) || []; } catch (e) { return []; } }
+function hofEntry() {
+  const {T} = compute(), list = ranked(T), sd = statsData();
+  S.hofId ||= uid();
+  const ct = S.cmd?.battles?.length ? cmdTotals()[0] : null;
+  return {id: S.hofId, name: S.name || 'Турнир', at: Date.now(),
+    players: list.map(x => ({name: x.p.name, pts: Math.round(x.t.total), place: x.place})),
+    noms: nominations().map(n => ({i: n.i, n: n.n, who: n.who, v: n.v})),
+    battles: S.rounds.filter(r => r.closed).length, wins: sd.wins, games: sd.games,
+    cmd: ct && ct.total ? {name: ct.p.name, pts: Math.round(ct.total)} : null};
+}
+async function hofSave() {
+  const e = hofEntry(); save();
+  if (API_OK) { const j = await api({action: 'hof', entry: e}); if (!j) return false; HOF = j.hof || HOF; }
+  else { HOF = [...HOF.filter(h => h.id !== e.id), e]; try { localStorage.setItem('tank-hof', JSON.stringify(HOF)); } catch (x) {} }
+  toast('🏛️ Турнир в Зале славы'); if (CER.open) cerRender(false); if (HOFOPEN) hofRender();
+  return true;
+}
+async function hofDel(id) {
+  const h = HOF.find(x => x.id === id);
+  if (!h || !confirm(`Убрать «${h.name}» из Зала славы? Вернуть можно только если турнир ещё открыт — пересохранить.`)) return;
+  if (API_OK) { const j = await api({action: 'hofdel', id}); if (!j) return; HOF = j.hof || []; }
+  else { HOF = HOF.filter(x => x.id !== id); try { localStorage.setItem('tank-hof', JSON.stringify(HOF)); } catch (x) {} }
+  hofRender();
+}
+const fmtDate = t => new Date(t).toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', year: 'numeric'});
+function hofRender() {
+  let el = $('#hofv');
+  if (!HOFOPEN) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'hofv'; el.className = 'ovl'; document.body.appendChild(el); }
+  const list = [...HOF].sort((a, b) => b.at - a.at);
+  const champs = {}, pods = {};
+  for (const h of list) for (const p of h.players) { if (p.place === 1) champs[p.name] = (champs[p.name] || 0) + 1; if (p.place <= 3) pods[p.name] = (pods[p.name] || 0) + 1; }
+  const medal = ['🥇', '🥈', '🥉'];
+  el.innerHTML = `<div class="hofbox">
+    <div class="hofh"><span>🏛️ Зал славы</span><button data-hof="close" title="Закрыть">✕</button></div>
+    ${list.length ? `<div class="hofc">${Object.entries(champs).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<span class="chip">🏆 <b>${esc(n)}</b>${c > 1 ? ' ×' + c : ''}</span>`).join('')}
+      ${Object.entries(pods).filter(([n]) => !champs[n]).map(([n, c]) => `<span class="chip">🎖️ ${esc(n)} · подиумов: ${c}</span>`).join('')}</div>
+      ${list.map(h => `<div class="hofe armor">
+        <div class="hofn"><b>${esc(h.name)}</b><span class="muted">${fmtDate(h.at)} · боёв: ${h.battles}${h.games ? ` · побед взвода ${Math.round(h.wins / h.games * 100)}%` : ''}</span>${VIEW ? '' : `<button class="small ghost" data-hofdel="${h.id}" title="Убрать из Зала славы">🗑</button>`}</div>
+        <div class="hofp">${h.players.map(p => `<div class="${p.place === 1 ? 'g' : ''}"><span>${medal[p.place - 1] || p.place}</span><b>${esc(p.name)}</b><span class="tv">${fmt(p.pts)}</span></div>`).join('')}</div>
+        ${h.noms?.length ? `<div class="hofm">${h.noms.map(n => `<span title="${esc(n.v)}">${n.i} ${esc(n.n)}: <b>${n.who.map(esc).join(', ')}</b></span>`).join('')}</div>` : ''}
+        ${h.cmd ? `<div class="hofm"><span>🎖️ Турнир командования: <b>${esc(h.cmd.name)}</b> · ${fmt(h.cmd.pts)}</span></div>` : ''}
+      </div>`).join('')}` : '<p class="muted">Пока пусто. После церемонии награждения ведущий сохранит турнир сюда — и он останется навсегда, даже после «Нового турнира».</p>'}
+  </div>`;
 }
 
 /* ---------------- events ---------------- */
@@ -1988,7 +2338,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-wheel],[data-wheeloff],[data-cer],[data-hof],[data-hofdel],[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -2007,6 +2357,9 @@ document.addEventListener('click', e => {
     if (SHOWB) document.querySelector(`[data-card="${S.current}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
     return;
   }
+  if (t.dataset.cer) { const a = t.dataset.cer; return a === 'open' ? cerOpen() : a === 'next' ? cerGo(1) : a === 'prev' ? cerGo(-1) : cerClose(); }
+  if (t.dataset.hof) { const a = t.dataset.hof; if (a === 'save' && !VIEW) return hofSave(); HOFOPEN = a === 'open'; return hofRender(); }
+  if (t.dataset.hofdel && !VIEW) return hofDel(t.dataset.hofdel);
   if (t.dataset.act === 'report') return download(reportMD(), (S.name || 'turnir') + ' — отчёт.md', 'text/markdown');
   // player (?p=PIN)
   if (PIN && SEL) {
@@ -2019,6 +2372,8 @@ document.addEventListener('click', e => {
   if (VIEW) return;
   // host
   if (t.dataset.record) return recordRound(t.dataset.record);
+  if (t.dataset.wheel) return spinWheel(t.dataset.wheel);
+  if (t.dataset.wheeloff) { const r = S.rounds.find(x => x.id === t.dataset.wheeloff); delete r.wheel; delete r.wheelX; delete r.wheelAt; save(); return render(); }
   if (t.dataset.cact) return cardAct(t.dataset.cact, t.dataset.rid, t.dataset.stage);
   if (t.dataset.cwon) { const [id, w] = t.dataset.cwon.split(':'), b = cmdState().battles.find(x => x.id === id), v = w === '1'; b.won = b.won === v ? undefined : v; save(); return render(); }
   if (t.dataset.cdel) { if (!confirm('Удалить этот бой командования?')) return; cmdState().battles = cmdState().battles.filter(x => x.id !== t.dataset.cdel); save(); return render(); }
@@ -2066,9 +2421,13 @@ document.addEventListener('click', e => {
   }
   if (a === 'import') $('#importFile').click();
   if (a === 'reset') {
-    if (!confirm('Начать новый турнир? Текущие результаты и все карты будут удалены (сначала сделай экспорт, если нужно).')) return;
-    S = null; save(); render();
-    if (API_OK) api({action: 'reset'});
+    if (!confirm('Начать новый турнир? Текущие результаты и все карты будут удалены (сначала сделай экспорт, если нужно). Зал славы останется.')) return;
+    (async () => {
+      if (S.rounds.some(r => r.closed) && !HOF.some(h => h.id === S.hofId) && confirm('Сохранить этот турнир в 🏛️ Зал славы перед сбросом?')) { if (!await hofSave()) return; }
+      if (CER.open) cerClose();
+      S = null; save(); render();
+      if (API_OK) api({action: 'reset'});
+    })();
   }
 });
 
@@ -2117,6 +2476,12 @@ async function autoEvents(r) {
 
 document.addEventListener('keydown', e => {
   const t = e.target;
+  if (CER.open && cerCtrl() && !/INPUT|SELECT|TEXTAREA/.test(t.tagName)) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); return cerGo(1); }
+    if (e.key === 'ArrowLeft') return cerGo(-1);
+    if (e.key === 'Escape') return cerClose();
+  }
+  if (HOFOPEN && e.key === 'Escape') { HOFOPEN = false; return hofRender(); }
   if (e.key === 'Enter' && t.dataset?.cf && !VIEW) {
     e.preventDefault();
     const ins = [...t.closest('.round').querySelectorAll('input[data-cf]')], i = ins.indexOf(t);
@@ -2283,7 +2648,7 @@ async function boot() {
   const wantAdmin = q.has('admin') && !PIN;
   VIEW = !wantAdmin;
   let remote = null;
-  try { const j = await fetchRemote(); remote = j.state; setCV(j.cards); API_OK = true; lastRemote = JSON.stringify(remote); } catch (e) { API_OK = false; }
+  try { const j = await fetchRemote(); remote = j.state; setCV(j.cards); API_OK = true; lastRemote = JSON.stringify(remote); } catch (e) { API_OK = false; HOF = loadHofLocal(); }
   if ((API_OK || PIN) && VIEW) {
     // viewer / player: read-only, auto-refresh
     S = ensureStage1(remote); render(); setSync('live'); startPolling();

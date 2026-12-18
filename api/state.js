@@ -3,7 +3,7 @@
 // GET  /api/state[?pin=1234]   -> { state, cards }   cards = public view (+ own hand for a valid pin,
 //                                                    + player pins for the admin header)
 // POST /api/state {state}      -> admin (x-admin-key = ADMIN_KEY): save the public tournament state
-// POST /api/state {action,...} -> admin actions (sync/start/cancel/reveal/unreveal/copy/events/reset)
+// POST /api/state {action,...} -> admin actions (sync/start/cancel/reveal/unreveal/copy/events/reset, hof/hofdel)
 //                                 or player actions with {pin} (pick)
 //
 // Secret data lives in a Redis hash (one field per piece, so players never overwrite each other):
@@ -24,6 +24,8 @@ const REDIS_TOKEN = envEnd(['KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'RE
 const storageEnvNames = () => Object.keys(process.env).filter(k => /REDIS|KV_|UPSTASH/.test(k)).sort();
 const KEY = 'tank-tournament-state';
 const CKEY = 'tank-tournament-cards';
+const HKEY = 'tank-tournament-hof'; // 🏛️ hall of fame: [{id, name, at, players, noms, ...}], never touched by reset
+async function loadHof() { try { const v = await redis(['GET', HKEY]); const a = v ? JSON.parse(v) : []; return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 
 function memRedis([op, k, ...a]) { // local mock (scripts set globalThis.__TT_MEM = new Map())
   const m = globalThis.__TT_MEM;
@@ -242,10 +244,10 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
-      const [v, C] = await Promise.all([redis(['GET', KEY]), loadCards()]);
+      const [v, C, hof] = await Promise.all([redis(['GET', KEY]), loadCards(), loadHof()]);
       const pin = q.pin ? String(q.pin) : '';
       const pid = pin ? pids(C).find(p => C.players[p].pin === pin) : null;
-      return res.status(200).json({state: v ? JSON.parse(v) : null, cards: view(C, {admin: isAdmin, pid, badPin: !!pin && !pid})});
+      return res.status(200).json({state: v ? JSON.parse(v) : null, cards: view(C, {admin: isAdmin, pid, badPin: !!pin && !pid}), hof});
     }
     if (req.method !== 'POST') return res.status(405).json({error: 'method not allowed'});
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
@@ -294,6 +296,16 @@ module.exports = async (req, res) => {
 
     if (!isAdmin) return res.status(401).json({error: 'wrong admin key'});
 
+    if (body.action === 'hof' || body.action === 'hofdel') {
+      let hof = await loadHof();
+      if (body.action === 'hof') {
+        const e = body.entry, str = JSON.stringify(e || null);
+        if (!e || typeof e !== 'object' || !e.id || str.length > 30000) return res.status(400).json({error: 'плохая запись'});
+        hof = [...hof.filter(h => h.id !== String(e.id)), {...e, id: String(e.id)}].slice(-100);
+      } else hof = hof.filter(h => h.id !== String(body.id));
+      await redis(['SET', HKEY, JSON.stringify(hof)]);
+      return res.status(200).json({ok: true, hof});
+    }
     if (body.action) {
       const C = await adminAction(await loadCards(), body);
       return res.status(200).json({ok: true, cards: view(C, {admin: true})});

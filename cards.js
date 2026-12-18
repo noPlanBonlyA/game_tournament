@@ -19,7 +19,7 @@
     mine:   {k: 'r', i: '💣', n: 'Мина',          d: 'цель последняя по опыту — её очки ×0.5', target: true},
     vamp:   {k: 'r', i: '🧛', n: 'Вампир',        d: 'ты выше цели по опыту — забираешь 15% её опыта', target: true},
     mirror: {k: 'r', i: '🪞', n: 'Зеркало',       d: 'атаки на тебя в этом бою разворачиваются на автора'},
-    he:     {k: 'x', i: '🧨', n: 'Только фугасы', d: 'весь бой все едут на фугасах; первый по опыту — ×1.5', open: true},
+    he:     {k: 'x', i: '🧨', n: 'Только фугасы', d: 'весь бой все едут на фугасах; первый по опыту — ×1.5', open: true, old: true}, // moved to the 🎡 wheel; kept for old decks
     joker:  {k: 'x', i: '🃏', n: 'Джокер',        d: 'после вскрытия становится копией любой 🟢/🔴 карты этого боя (кроме 🎯)'},
     spy:    {k: 'x', i: '🕵️', n: 'Шпион',         d: 'когда все готовы — видишь карты соперника и можешь поменять свою', target: true},
     magnet: {k: 'x', i: '🧲', n: 'Магнит',        d: 'после боя забираешь случайную карту из руки соперника', target: true},
@@ -30,7 +30,7 @@
   const ATTACK = ['duel', 'swap', 'pick', 'mine', 'vamp', 'magnet'];
   const POOLS = {
     1: ['bet', 'bet', 'dmg', 'dmg', 'turtle', 'frag', 'nav',
-        'duel', 'duel', 'mine', 'vamp', 'mirror', 'he', 'joker', 'spy'],
+        'duel', 'duel', 'mine', 'vamp', 'mirror', 'pick', 'joker', 'spy'],
     2: ['double', 'bet', 'turtle', 'turtle', 'dmg', 'blk', 'spot', 'frag', 'nav', 'stab', 'master',
         'swap', 'duel', 'pick', 'mine', 'vamp', 'mirror', 'shield', 'magnet', 'second', 'chaos'],
   };
@@ -66,6 +66,28 @@
     {id: 'tk',      i: '🤦', n: 'Урон по союзнику',       pts: -300},
     {id: 'drown',   i: '🌊', n: 'Утонул / упал с обрыва', pts: -200},
   ];
-  const api = {CARDS, ATTACK, POOLS, START, MAXDRAW, deal, MISSIONS};
+  // 🎡 wheel of conditions: one condition for the whole platoon, spun by the host before the cards
+  // fx: how it changes the points (see calcRound); no fx = just a rule to follow
+  const WHEEL = [
+    {id: 'he',      i: '🧨', n: 'Только фугасы',       d: 'весь бой все на фугасах; первый по опыту — ×1.5', fx: 'first'},
+    {id: 'nogold',  i: '🪙', n: 'Без голды',           d: 'только базовые снаряды; больше всех урона — ×1.3', fx: 'dmg13'},
+    {id: 'hunt',    i: '💀', n: 'Охота',               d: '+200 очков за каждый фраг', fx: 'hunt'},
+    {id: 'meat',    i: '💥', n: 'Мясорубка',           d: 'больше всех урона — ×1.5', fx: 'dmg'},
+    {id: 'wall',    i: '🧱', n: 'Стальная стена',      d: 'больше всех заблокировал бронёй — ×1.5', fx: 'blk'},
+    {id: 'eyes',    i: '🔦', n: 'Глаза взвода',        d: 'больше всех урона по засвету — ×1.5', fx: 'spot'},
+    {id: 'alive',   i: '🐢', n: 'Выжить любой ценой',  d: 'выжил до конца боя — +30%', fx: 'alive'},
+    {id: 'nocons',  i: '🧰', n: 'Без расходников',     d: 'ремкомплект, аптечку и огнетушитель не жмём; выжил — +50%', fx: 'alive50'},
+    {id: 'team',    i: '🏆', n: 'Только победа',       d: 'победа — всем ×1.3, поражение — всем ×0.8', fx: 'team'},
+    {id: 'gold',    i: '✨', n: 'Золотой бой',          d: 'очки всех за бой ×1.5', fx: 'gold'},
+    {id: 'under',   i: '🔄', n: 'Перевёртыш',          d: 'последний по опыту — ×2', fx: 'under'},
+    {id: 'king',    i: '👑', n: 'Охота на короля',     d: 'обогнал по опыту лидера турнира — +30%', fx: 'king'},
+    {id: 'dice',    i: '🎲', n: 'Кубики',              d: 'каждому случайный множитель от ×0.5 до ×2 — выпадает сразу', fx: 'dice'},
+    {id: 'medals',  i: '🎖️', n: 'Охота за медалями',   d: 'очки миссий в этом бою ×2', fx: 'missions'},
+    {id: 'silence', i: '🤐', n: 'Тишина в эфире',      d: 'без голосовой связи — только пинги и чат'},
+    {id: 'flank',   i: '🧭', n: 'Один фланг',          d: 'весь взвод едет на одно направление, разъезжаться нельзя'},
+    {id: 'nobush',  i: '🌳', n: 'Без кустов',          d: 'играем агрессивно: стоять в кусте больше 10 секунд нельзя'},
+    {id: 'calm',    i: '☕', n: 'Тихий час',            d: 'никаких условий — просто бой'},
+  ];
+  const api = {CARDS, ATTACK, POOLS, START, MAXDRAW, deal, MISSIONS, WHEEL};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TT = api;
 })(this);
