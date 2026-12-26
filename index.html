@@ -130,7 +130,13 @@ input:disabled,select:disabled{opacity:.85}
 .toast.on{opacity:1}
 /* collapsed battle */
 .round{position:relative}
-.round.closed .rhead{background:none}
+.round.closed .rhead{background:none;cursor:pointer}
+.round.closed .rhead:hover{background:var(--panel2)}
+.round.folded .rhead{border-bottom:0;padding:8px 16px}
+.round.folded h3{font-size:15px}
+.fsum{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--muted)}
+.fsum b{color:var(--text);font-variant-numeric:tabular-nums}.fsum .top b{color:var(--accent)}
+@media (max-width:700px){.folded .rhead{gap:4px 10px}.folded .fsum{order:9;width:100%;gap:2px 12px;font-size:13px}}
 .tag.ok{background:#1f3318;color:var(--win)}
 button.ghost{background:transparent;border-color:transparent;padding:4px 8px;opacity:.7}
 button.ghost:hover{opacity:1;border-color:var(--line)}
@@ -1718,14 +1724,28 @@ function retHTML(r, R) {
   return out.length ? `<div class="xrow">${out.join('<br>')}</div>` : '';
 }
 
+// recorded battles fold to one line; only the latest one stays open until the user decides otherwise (per device)
+let FOLD = (() => { try { return JSON.parse(localStorage.getItem('tank-fold')) || {}; } catch (e) { return {}; } })();
+const saveFold = () => { try { localStorage.setItem('tank-fold', JSON.stringify(FOLD)); } catch (e) {} };
+const canFold = r => r.closed && isPlayed(r);
+const lastRecorded = () => S.rounds.filter(canFold).reduce((m, r) => !m || (r.closedAt || 0) > (m.closedAt || 0) ? r : m, null);
+const isFolded = r => FOLD[r.id] ?? r !== lastRecorded();
+const foldBtn = (r, on) => `<button class="small ghost fold" data-fold="${r.id}" aria-expanded="${!on}" aria-label="${on ? 'Развернуть бой' : 'Свернуть бой'}" title="${on ? 'Развернуть' : 'Свернуть'}">${on ? '▼' : '▲'}</button>`;
+
 function roundCard(r, R, T, title, extra = '') {
   const c = r.stage === 2 ? cat(r.catId) : null;
   if (r.closed && isPlayed(r)) {
     const hid = snowRound(r);
     const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).sort((a, b) => (hid ? 0 : b.x.pts - a.x.pts) || b.x.exp - a.x.exp);
+    if (isFolded(r)) return `
+      <div class="round armor closed folded" data-card="${r.id}">
+        <div class="rhead" data-fold="${r.id}"><h3>${title}</h3>
+          <span class="fsum">${xs.map((o, i) => `<span class="${i === 0 ? 'top' : ''}">${['🥇','🥈','🥉'][i] || i + 1} ${esc(o.p.name)} <b>${hid ? '❄️' : fmt(o.x.pts)}</b></span>`).join('')}</span>
+          ${r.won === true ? '<span title="Победа">🏆</span>' : r.won === false ? '<span title="Поражение">💀</span>' : ''}${foldBtn(r, true)}</div>
+      </div>`;
     return `
       <div class="round armor closed" data-card="${r.id}">
-        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${nyBanner(r, true)}${wheelBanner(r, true)}${openBanner(r)}${attackLog(r)}
+        <div class="rhead" data-fold="${r.id}"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}${foldBtn(r, false)}</div>${nyBanner(r, true)}${wheelBanner(r, true)}${openBanner(r)}${attackLog(r)}
         <div class="sum">${xs.map((o, i) => `
           <div class="sp ${i === 0 ? 'top' : ''}">
             <span class="m">${['🥇','🥈','🥉'][i] || i + 1}</span>
@@ -1909,8 +1929,8 @@ function linksHTML() {
 }
 
 function progressHTML(rounds) {
-  const done = rounds.filter(r => r.closed && isPlayed(r)).length;
-  return `<div class="prog"><div class="prog-bar"><i style="width:${rounds.length ? done / rounds.length * 100 : 0}%"></i></div><span>Записано ${done} из ${rounds.length}</span></div>`;
+  const rec = rounds.filter(canFold), done = rec.length, open = rec.some(r => !isFolded(r));
+  return `<div class="prog"><div class="prog-bar"><i style="width:${rounds.length ? done / rounds.length * 100 : 0}%"></i></div><span>Записано ${done} из ${rounds.length}</span>${done ? `<button class="small" data-foldall="${rounds[0].stage}:${open ? 1 : 0}">${open ? 'Свернуть все' : 'Развернуть все'}</button>` : ''}</div>`;
 }
 
 function stage1HTML(R, T) {
@@ -2396,10 +2416,16 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-nyopen],[data-nyoff],[data-gpick],[data-gopen],[data-gcard],[data-wheel],[data-wheeloff],[data-cer],[data-hof],[data-hofdel],[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-fold],[data-foldall],[data-nyopen],[data-nyoff],[data-gpick],[data-gopen],[data-gcard],[data-wheel],[data-wheeloff],[data-cer],[data-hof],[data-hofdel],[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
+  if (t.dataset.fold) {
+    const r = S.rounds.find(x => x.id === t.dataset.fold); FOLD[r.id] = !isFolded(r); saveFold(); render();
+    if (t.matches('button')) document.querySelector(`button[data-fold="${r.id}"]`)?.focus({preventScroll: true});
+    return;
+  }
+  if (t.dataset.foldall) { const [st, on] = t.dataset.foldall.split(':'); for (const r of S.rounds) if (r.stage === +st && canFold(r)) FOLD[r.id] = on === '1'; saveFold(); return render(); }
   if (t.dataset.act === 'addPlayer') {
     const pl = $('#plist'); pl.insertAdjacentHTML('beforeend', playerInput('', pl.children.length));
     pl.lastElementChild.querySelector('input').focus(); return;
@@ -2461,7 +2487,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.unret) return api({action: 'events', rid: 'ret:' + t.dataset.unret, events: []}).then(j => { if (j) render(); });
   if (t.dataset.open) {
-    const r = S.rounds.find(x => x.id === t.dataset.open); r.closed = false; save(); render();
+    const r = S.rounds.find(x => x.id === t.dataset.open); r.closed = false; delete FOLD[r.id]; saveFold(); save(); render();
     document.querySelector(`[data-card="${r.id}"] input[data-f="exp"]`)?.focus();
     return;
   }
