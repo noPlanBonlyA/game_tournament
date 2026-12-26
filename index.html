@@ -468,6 +468,51 @@ div.peek:not(.armor){padding:0;justify-content:flex-end}
 .hofp .tv{font-weight:800;font-variant-numeric:tabular-nums}
 .hofm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:4px}.hofm b{color:var(--text)}
 @media (max-width:700px){.tabs{flex-wrap:wrap}.tabs .tab{flex:1 1 40%}}
+/* 🎄 New Year mode */
+body.ny .hazard{background:radial-gradient(circle at 10px 5px,#ff5a3c 0 4px,transparent 5px),radial-gradient(circle at 30px 5px,#7bd35f 0 4px,transparent 5px),radial-gradient(circle at 50px 5px,#f2b01e 0 4px,transparent 5px),radial-gradient(circle at 70px 5px,#86b6ea 0 4px,transparent 5px);background-size:80px 10px;animation:lights 1.6s ease-in-out infinite alternate}
+@keyframes lights{from{opacity:.55}to{opacity:1}}
+#snowfall{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+#snowfall i{position:absolute;top:-24px;color:#dcecff;font-style:normal;animation:snowdrop linear infinite}
+@keyframes snowdrop{to{transform:translate(50px,calc(100vh + 48px)) rotate(240deg)}}
+.nybtn{border-color:#5f94c9!important;color:#a9d3ff!important}
+.wban.nyb{background:linear-gradient(90deg,rgba(134,182,234,.2),rgba(134,182,234,.05));border-bottom-color:#2f4258;color:#d5e6f7;align-items:flex-start}
+.wban.nyb b{color:#a9d3ff}
+.gifts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gbox{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;padding:8px}
+.gbox span{font-size:28px;line-height:1.1}.gbox:disabled{opacity:.85}.gbox.taken{border-color:var(--gold)}
+.gnext{margin-top:8px}.gres{display:grid;gap:4px;margin-top:6px}
+.cal{margin:14px 0;padding:0}
+.calh{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;box-shadow:none;padding:12px 16px;font-size:16px;font-weight:800;text-align:left;color:var(--text)}
+.calh span:last-child{margin-left:auto}.calh .muted{font-weight:400;font-size:13px}
+.calb{display:grid;grid-template-columns:1fr 210px;gap:20px;padding:4px 16px 16px;align-items:start}
+.doors{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.door{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;font-weight:800;color:#ffe9d0;background:#7c2b22;border:1px solid #a8473a}
+.door.next{outline:2px solid var(--gold);outline-offset:1px}
+.door.open{background:#1b2733;border-color:#35506b;font-size:22px}.door.now{border-color:var(--gold)}
+.calr{margin-top:12px;font-size:13px}.calr summary{cursor:pointer;color:var(--accent)}.calr>div{margin-top:6px}.calr .gone{opacity:.45}
+.tree{text-align:center;line-height:1}.tree>div:not(.tcap):not(.trunk):not(.tstar){display:flex;justify-content:center}
+.tree i{font-style:normal;width:18px;height:17px;font-size:12px;line-height:17px;background:#23552f;color:#5d9a6b}
+.tstar{font-size:20px;color:var(--gold)}.tree.full .tstar{filter:drop-shadow(0 0 10px gold)}
+.trunk{width:16px;height:12px;margin:0 auto;background:#6b4526}.tcap{margin-top:8px;font-size:12px;line-height:1.35;color:var(--muted)}.tcap b{color:var(--text);font-size:15px;display:block}
+.snowb{text-align:center;padding:26px 16px;background:linear-gradient(180deg,#26333f,#171d1f)}
+.sbi{font-size:52px}.sbt{font-size:24px;font-weight:900;color:#d5e6f7;margin:4px 0}
+.sbp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.bigdoor{position:relative;width:180px;height:200px;margin:0 auto;perspective:700px}
+.bin,.leaf{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14px}
+.bin{font-size:90px;background:radial-gradient(circle,#3a5470,#141d26);border:3px solid #5f94c9}
+.leaf{font-size:72px;font-weight:900;color:#ffe9d0;background:linear-gradient(135deg,#93352a,#661f18);border:3px solid var(--gold);transform-origin:left;transition:transform .9s cubic-bezier(.4,0,.2,1);backface-visibility:hidden;animation:knock .35s ease-in-out 3}
+.bigdoor.open .leaf{transform:rotateY(-115deg)}
+@keyframes knock{50%{transform:rotate(-2deg) scale(1.03)}}
+.nyfx .wress .wres{max-width:440px}
+.gfx{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:680px}
+.gcell{width:150px;padding:14px 8px;border-radius:14px;background:#1b2126;border:1px solid var(--line);transition:border-color .3s}
+.gcell.on{border-color:var(--gold)}.gic{font-size:52px;line-height:1.15}.gwh{font-weight:800;margin:4px 0;overflow-wrap:anywhere}
+.gwt{font-size:13px;color:var(--muted);opacity:0;transition:opacity .4s}.gwt b{color:var(--accent)}.gcell.on .gwt{opacity:1}
+.unsnow{display:grid;gap:8px;width:min(460px,88vw);margin:16px auto 0}
+.unsnow>div{display:grid;grid-template-columns:36px 1fr 44px auto;gap:8px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;background:#1b2126;opacity:0;transform:translateY(12px);transition:all .45s}
+.unsnow>div.on{opacity:1;transform:none}.unsnow b{overflow-wrap:anywhere}.unsnow .tv{font-weight:800}
+.nychk{display:flex!important;gap:10px;align-items:flex-start;margin:14px 0}.nychk input{width:auto;margin-top:3px}
+@media (max-width:700px){.calb{grid-template-columns:1fr}.doors{grid-template-columns:repeat(6,1fr)}.gcell{width:130px}}
 </style>
 </head>
 <body>
@@ -477,6 +522,7 @@ div.peek:not(.armor){padding:0;justify-content:flex-end}
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script src="/cards.js"></script>
+<script src="/ny.js"></script>
 <script>
 const KEY = 'tank-tourney-v1';
 const LEVELS = [3,4,5,6,7,8,9,10];
@@ -608,7 +654,8 @@ const MS = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 const WH = Object.fromEntries(WHEEL.map(w => [w.id, w]));
 // 🎡 conditions of a battle: r.wheels = [id, id]; battles recorded before the double spin have a single r.wheel
 const WSPINS = 2;
-const wheelIds = r => r.stage === 3 ? [] : (r.wheels || (r.wheel ? [r.wheel] : [])).filter(id => WH[id]);
+const wheelSpins = r => nyKind(r, 'bell') ? 3 : r.stage === 3 ? 0 : WSPINS; // 🕛 the last battle of the New Year mode
+const wheelIds = r => !wheelSpins(r) ? [] : (r.wheels || (r.wheel ? [r.wheel] : [])).filter(id => WH[id]).slice(0, wheelSpins(r));
 const wheelsOf = r => wheelIds(r).map(id => WH[id]);
 // 🎖️ mission points of one player in one battle
 const missionPts = c => Object.entries(c?.m || {}).reduce((s, [id, n]) => s + (MS[id]?.pts || 0) * n, 0);
@@ -823,6 +870,8 @@ function calcRound(r, ctx = {}) {
     ok(a.c, forAuthor(a, hit) ? 'win' : 'lose');
   }
 
+  nyFactors(r, m);
+
   // 3) points
   for (const p of P) {
     if (eff[p.id] == null) { res[p.id] = null; continue; }
@@ -875,6 +924,7 @@ function calcRound(r, ctx = {}) {
     else ok(c, E[p.id].some(o => o !== c && o.cs === 'pending') ? 'pending' : 'lose');
   }
   for (const p of P) for (const c of E[p.id]) c.cs ||= 'played';
+  nyFlat(r, res, first, known); // 🎄 New Year windows
   // 🎖️ missions: flat points on top, not touched by multipliers, cards or chaos
   for (const p of P) {
     const x = res[p.id]; if (!x) continue;
@@ -900,7 +950,10 @@ function compute() {
   }
   const s12 = S.players.map(p => T[p.id].s1 + T[p.id].s2), mn = Math.min(...s12), mx = Math.max(...s12);
   const boost = mx > mn ? S.players.filter((p, i) => s12[i] === mn).map(p => p.id) : [];
-  for (const r of S.rounds.filter(r => r.stage === 3)) { R[r.id] = calcRound(r, {boost}); add(r); }
+  for (const r of S.rounds.filter(r => r.stage === 3).sort((a, b) => key(a) - key(b))) {
+    R[r.id] = calcRound(r, {boost, leaders: nyKind(r, 'bell') ? leaders() : []}); add(r);
+    if (r.closed) for (const p of S.players) run[p.id] += R[r.id][p.id]?.pts || 0;
+  }
   return {R, T, boost};
 }
 
@@ -951,6 +1004,11 @@ function reportMD() {
     L(`| ${medal(place)} | **${N(p.id)}** | ${fmt(t.s1)} | ${fmt(t.s2)} | ${fmt(t.s3)} | ${bs} | **${fmt(t.total)}** |`);
   }
   L('');
+
+  if (S.ny && nyOpened().length) {
+    const t = treeState();
+    L(`## 🎄 Адвент-календарь`, '', ...nyOpened().map(r => `${r.win.n}. ${NYK[r.win.k].i} ${NYK[r.win.k].n}${r.win.pid ? ' — ' + N(r.win.pid) : ''} (${md(roundName(r))})${r.win.openAt ? ': ' + S.players.map(p => `${N(p.id)} ${GIFTS[r.win.got[p.id]].i}`).join(', ') : ''}`), '', `Ёлка: ${t.have} из ${t.need} игрушек${t.full ? ' — наряжена, финал ×1.25' : ''}.`, '');
+  }
 
   // ----- progression
   const seq = [...s1, ...s2, ...s3].filter(played);
@@ -1035,7 +1093,7 @@ function reportMD() {
     const atk = plays.filter(a => ATTACK.includes(a.c.id));
     const hit = S.players.map(p => ({p, n: atk.filter(a => a.c.tgt === p.id).length})).sort((a, b) => b.n - a.n)[0];
     if (hit?.n) L(`🎯 **Главная мишень:** ${N(hit.p.id)} — на него сыграли ${hit.n} ${hit.n === 1 ? 'атаку' : hit.n < 5 ? 'атаки' : 'атак'}.`, '');
-    const extra = (CV.events || []).map(e => `- ${e.why === 'подъём' ? '🩹' : '🔁'} ${N(e.pid)} получает ${CARDS[e.card].i} ${CARDS[e.card].n} (${md(e.why)})`);
+    const extra = (CV.events || []).map(e => `- ${e.why === 'подарок' ? '🎁' : e.why === 'подъём' ? '🩹' : '🔁'} ${N(e.pid)} получает ${CARDS[e.card].i} ${CARDS[e.card].n} (${md(e.why)})`);
     if (extra.length) L(`**Карты, вернувшиеся в руку:**`, '', ...extra, '');
     L(`Карт в руке сейчас: ${S.players.map(p => `${N(p.id)} — ${CV.hands?.[p.id] ?? '?'}`).join(' · ')}`, '');
   }
@@ -1099,7 +1157,7 @@ function render() {
   const before = captureBoard();
   renderRaw();
   afterRender(before);
-  wheelWatch(); cerWatch();
+  nyWatch(); wheelWatch(); cerWatch();
 }
 
 function renderRaw() {
@@ -1133,7 +1191,7 @@ function renderRaw() {
         <button data-act="import">⬆️ Импорт</button>
         <button class="danger" data-act="reset">Новый турнир</button>
       </div>`}
-    ${linksHTML()}${playerHTML()}
+    ${linksHTML()}${playerHTML()}${nyCalHTML()}
     <h2>Таблица лидеров</h2>
     <div id="board">${boardHTML(T)}</div>
     ${PIN && !SHOWB ? peekHTML() : `${PIN ? '<div class="peek"><button class="small" data-act="showb">🙈 Скрыть бои и статистику</button></div>' : ''}
@@ -1316,10 +1374,10 @@ function statsHTML() {
       ${rows.map(x => `<div class="lt-row st"><div class="nm">${esc(x.p.name)}</div><div class="num">${x.n}</div>${STF.map(([f]) => cellv(x, f, show(x, f))).join('')}${cellv(x, 'alive', x.n ? (sum ? `${x.alive} <small>(${Math.round(x.alive / x.n * 100)}%)</small>` : Math.round(x.alive / x.n * 100) + '%') : '—')}</div>`).join('')}
     </div>
     <p class="muted" style="font-size:12px;margin:6px 0 0">${sum ? 'Сумма по всем записанным боям.' : 'Среднее за бой по записанным боям.'} Подсвечен лучший в каждой графе.</p>
-    ${raceHTML()}
+    ${snowHides() ? '' : raceHTML()}
     <h2>🏆 Топ</h2>
     <div class="tops">${top}</div>
-    ${highlightsHTML()}`;
+    ${snowHides() ? '' : highlightsHTML()}`;
 }
 
 // player page: battles and stats stay hidden unless asked for, so nothing distracts from entering cards/stats
@@ -1350,6 +1408,7 @@ function leftHTML(pid) {
 }
 
 function boardHTML(T) {
+  if (snowHides()) return snowBoardHTML();
   const list = ranked(T);
   const max = Math.max(1, ...list.map(x => x.t.total));
   const top = list.slice(0, 3);
@@ -1364,7 +1423,7 @@ function boardHTML(T) {
         <div class="base">${x.place}</div>
       </div>` : '<div></div>').join('')}</div>` : '';
   const tt = titles(T);
-  return podium + `<div class="ltable armor">
+  return (SNOWPEEK && blizzNow() ? '<div class="banner">👁 Метель ещё идёт — таблицу видишь только ты. <button class="small" data-act="snowpeek">Спрятать</button></div>' : '') + podium + `<div class="ltable armor">
     <div class="lt-row head"><div>#</div><div>Танкист</div><div class="num hide-m">I ступень</div><div class="num hide-m">II ступень</div><div class="num hide-m">Финал</div><div class="num hide-m">Карт в руке</div><div class="num">Итого</div></div>
     ${list.map(({p, t, place}) => `
       <div class="lt-row r${place}" data-pid="${p.id}">
@@ -1438,8 +1497,9 @@ function wheelBanner(r, small) {
 }
 function wheelCtl(r) {
   const n = wheelIds(r).length;
-  if (VIEW || r.stage === 3 || r.closed || n >= WSPINS) return '';
-  return `<button class="small wbtn" data-wheel="${r.id}" title="Случайные условия на весь бой — крутить до выбора карт">🎡 ${n ? 'Докрутить второе' : 'Колесо ×' + WSPINS}</button>`;
+  const N = wheelSpins(r);
+  if (VIEW || r.closed || n >= N) return '';
+  return `<button class="small wbtn" data-wheel="${r.id}" title="Случайные условия на весь бой — крутить до выбора карт">🎡 ${n ? 'Докрутить' : 'Колесо ×' + N}</button>`;
 }
 // pairs that contradict or repeat each other never come up together
 const WCLASH = [['he', 'nogold'], ['nogold', 'meat'], ['alive', 'nocons']];
@@ -1462,10 +1522,10 @@ function spinWheel(rid, k) {
     ids[i] = id; slots.push(i);
     if (id === 'dice') r.wheelX = Object.fromEntries(S.players.map(p => [p.id, [0.5, 0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 6)]]));
   };
-  if (k != null) roll(+k); else while (ids.length < WSPINS) roll(ids.length);
+  if (k != null) roll(+k); else while (ids.length < wheelSpins(r)) roll(ids.length);
   setWheels(r, ids); r.wheelAt = Date.now(); r.wheelNew = slots;
   WSEEN[rid] = r.wheelAt; save();
-  wheelFX(r, () => render());
+  fxPush(next => wheelFX(r, () => { render(); next(); }));
 }
 const WSEEN = {}; // rid -> wheelAt already shown (viewers animate new spins)
 function wheelWatch() {
@@ -1474,7 +1534,7 @@ function wheelWatch() {
   for (const r of S.rounds) {
     if (!wheelIds(r).length || WSEEN[r.id] === r.wheelAt) continue;
     WSEEN[r.id] = r.wheelAt;
-    if (!first && !r.closed && Date.now() - (r.wheelAt || 0) < 60000) wheelFX(r);
+    if (!first && !r.closed && Date.now() - (r.wheelAt || 0) < 60000) fxPush(next => wheelFX(r, next));
   }
 }
 // spins the wheel once per new condition, one after another; a click skips to the result, another click closes
@@ -1486,7 +1546,7 @@ function wheelFX(r, done) {
   const grad = WHEEL.map((x, i) => `${cols[i % 2]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
   const dice = diceHTML(r), el = document.createElement('div');
   el.className = 'wfx';
-  el.innerHTML = `<div class="wbox"><div class="wk">🎡 Колесо условий · ${STAGE_NAME[r.stage]} ступень · ${esc(roundShort(r))}</div>
+  el.innerHTML = `<div class="wbox"><div class="wk">🎡 Колесо условий · ${r.stage === 3 ? 'финал' : STAGE_NAME[r.stage] + ' ступень'} · ${esc(roundShort(r))}</div>
     <div class="wwrap"><div class="wptr">▼</div><div class="wheel" style="background:conic-gradient(${grad})">${WHEEL.map((x, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(var(--wr)) rotate(${-(i * seg + seg / 2)}deg)">${x.i}</span>`).join('')}</div></div>
     <div class="wress">${ws.map((w, i) => `<div class="wres ${fresh.includes(i) ? '' : 'on'}" data-k="${i}"><div class="wri">${w.i}</div><div class="wrn">${esc(w.n)}</div><div class="wrd">${esc(w.d)}</div>${w.fx === 'dice' && r.wheelX ? `<div class="wrd">${dice}</div>` : ''}</div>`).join('')}</div>
     <div class="muted wclose"></div></div>`;
@@ -1534,6 +1594,8 @@ function adminCtl(r) {
   return `<button class="small ghost" data-cact="unreveal" data-rid="${r.id}" title="Перевернуть карты обратно (если ошиблись с опытом)">↩︎ скрыть карты</button>`;
 }
 function footHint(r) {
+  if (giftPending(r)) return '🎁 Сначала разберите подарки';
+  if (S.ny && !nyWin(r)) return 'Порядок: 🗓️ окошко → 🎡 колесо → 🃏 карты → бой';
   if (r.stage === 3) return S.current === r.id ? 'Игроки впишут статистику у себя · Enter — следующее поле' : 'Enter — следующее поле';
   return {idle: API_OK ? 'Перед боем: «Начать приём карт» — игроки выберут карты у себя' : 'Карты работают только на сайте с сервером',
     picking: 'Игроки выбирают карты по своим ссылкам…', spy: 'Шпион подглядывает и может поменять карту…',
@@ -1582,6 +1644,7 @@ function jokerOpts(r, pid, attr) {
 
 function isPlayed(r) {
   if (!['idle', 'none', 'revealed'].includes(phase(r))) return false;
+  if (giftPending(r)) return false; // 🎁 boxes first
   const f = needsOf(r);
   return S.players.every(p => num(cell(r, p.id).exp) != null && f.every(k => num(cell(r, p.id)[k]) != null));
 }
@@ -1606,31 +1669,32 @@ function retHTML(r, R) {
 function roundCard(r, R, T, title, extra = '') {
   const c = r.stage === 2 ? cat(r.catId) : null;
   if (r.closed && isPlayed(r)) {
-    const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).sort((a, b) => b.x.pts - a.x.pts || b.x.exp - a.x.exp);
+    const hid = snowRound(r);
+    const xs = S.players.map(p => ({p, x: R[r.id][p.id]})).sort((a, b) => (hid ? 0 : b.x.pts - a.x.pts) || b.x.exp - a.x.exp);
     return `
       <div class="round armor closed" data-card="${r.id}">
-        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${wheelBanner(r, true)}${openBanner(r)}${attackLog(r)}
+        <div class="rhead"><h3>${title}</h3>${wonCtl(r)}<span class="tag ok">✔ записан</span>${VIEW ? '' : `<button class="small ghost" data-open="${r.id}" title="Редактировать">✏️</button>`}</div>${nyBanner(r, true)}${wheelBanner(r, true)}${openBanner(r)}${attackLog(r)}
         <div class="sum">${xs.map((o, i) => `
           <div class="sp ${i === 0 ? 'top' : ''}">
             <span class="m">${['🥇','🥈','🥉'][i] || i + 1}</span>
             <span class="n">${esc(o.p.name)}${o.p.id === r.chooser && c?.unique ? ` <small>(на ${esc(c.name)})</small>` : ''}</span>
-            <span class="e">${o.x.cards.map(k => chip(k)).join(' ')} ${fmt(o.x.exp)} опыта${modsHTML(o.x)}${statLine(r, o.p)}</span>
-            <b>${fmt(o.x.pts)}</b>
+            <span class="e">${o.x.cards.map(k => chip(k)).join(' ')} ${fmt(o.x.exp)} опыта${hid ? '' : modsHTML(o.x)}${statLine(r, o.p)}</span>
+            <b>${hid ? '❄️' : fmt(o.x.pts)}</b>
           </div>`).join('')}</div>
         ${retHTML(r, R)}
-        <div class="quip">💬 ${quip(r, R)}</div>
+        <div class="quip">💬 ${hid ? 'Метель замела очки этого боя ❄️' : quip(r, R)}</div>
       </div>`;
   }
   return `
     <div class="round armor ${S.current === r.id ? 'now' : ''}" data-card="${r.id}">
-      <div class="rhead"><h3>${title}</h3>${S.current === r.id ? '<span class="tag nowt">▶ сейчас</span>' : ''}${phaseTag(r)}${extra}${wheelCtl(r)}${wonCtl(r)}</div>${wheelBanner(r)}${openBanner(r)}${attackLog(r)}
+      <div class="rhead"><h3>${title}</h3>${S.current === r.id ? '<span class="tag nowt">▶ сейчас</span>' : ''}${phaseTag(r)}${extra}${nyCtl(r)}${wheelCtl(r)}${wonCtl(r)}</div>${nyBanner(r)}${wheelBanner(r)}${openBanner(r)}${attackLog(r)}
       <div class="prow s2 head"><div>Игрок</div><div>Опыт</div><div>${r.stage === 3 ? '' : 'Карты'}</div><div class="pts">Очки</div></div>
       ${S.players.map((p, k) => { const cl = cell(r, p.id); return `
         <div class="prow s2">
           <div class="pname">${esc(p.name)}${(c || r.stage === 3) && p.id === r.chooser ? `<span class="tag">${c?.unique ? 'на ' + esc(c.name) : 'выбирал'}</span>` : ''}${subMark(r, p)}</div>
           <input type="number" inputmode="numeric" placeholder="опыт" value="${esc(cl.exp)}" data-rid="${r.id}" data-pid="${p.id}" data-f="exp" ${VIEW?'disabled':''}>
           <div class="cslot">${cardCol(r, p, R[r.id][p.id], k)}</div>
-          <div class="pts" data-out="${r.id}:${p.id}">${ptsHTML(R[r.id][p.id], r.stage)}</div>
+          <div class="pts" data-out="${r.id}:${p.id}">${ptsCell(r, R[r.id][p.id])}</div>
         </div>${xrowHTML(r, p)}`; }).join('')}
       ${VIEW ? '' : `<div class="rfoot"><span class="muted hint">${footHint(r)}</span>${adminCtl(r)}<button class="primary small" data-record="${r.id}" ${isPlayed(r) ? '' : 'disabled'}>✅ Записать бой</button></div>`}
     </div>`;
@@ -1679,6 +1743,7 @@ function playerHTML() {
   const choosing = live.some(r => (phase(r) === 'picking' && !me.picks[r.id]?.ready) || me.spy?.[r.id]);
   return `<section class="me armor">
     <div class="me-h"><span class="kicker">Ты играешь за</span> <b>${esc(pName(me.pid))}</b> <span class="cleft">🃏 ${me.hand.length} в руке</span></div>
+    ${S.rounds.filter(r => !r.closed && nyWin(r)).map(r => `<div class="pk-t" style="margin-top:6px">🗓️ Окошко №${r.win.n} · ${esc(roundShort(r))}</div>${nyBanner(r)}`).join('')}
     ${S.rounds.filter(r => !r.closed && wheelIds(r).length && (r.id === S.current || live.includes(r))).map(r => `<div class="pk-t" style="margin-top:6px">🎡 Условия боя · ${esc(roundShort(r))}</div>${wheelBanner(r)}`).join('')}
     ${live.map(r => pickRoundHTML(r, me)).join('')}${jokerHTML(me)}${statFormHTML(me)}
     ${live.length || S.rounds.some(r => r.id === S.current && !r.closed) ? '' : '<p class="muted">Сейчас ничего не нужно — ведущий откроет следующий бой.</p>'}
@@ -2056,6 +2121,7 @@ function setupHTML() {
       <button type="button" data-act="addPlayer">+ Добавить игрока</button>
       <p class="rules">Карты: у каждого своя колода, старт 5, после каждого боя +2. Выбор тайный — каждый игрок получит свою ссылку. В финале карт нет, всё ×${FINAL_X}.</p>
       ${e ? `<p class="rules">Переименование сохраняет результаты — игроки сопоставляются по порядку.</p>` : ''}
+      ${!e || !S.rounds.some(r => r.closed) ? `<label class="nychk"><input type="checkbox" name="ny" ${!e || S.ny ? 'checked' : ''}> <span>🎄 <b>Новогодний режим</b> — адвент-календарь: перед каждым боем окошко с подарками, Гринчем или метелью, и общая ёлка. Остальные правила не меняются.</span></label>` : ''}
       <div class="btns">
         <button class="primary" type="submit">${e ? 'Сохранить' : 'Создать турнир'}</button>
         ${e ? `<button type="button" data-act="cancelEdit">Отмена</button>` : `<button type="button" data-act="import">⬆️ Импорт из файла</button>`}
@@ -2073,7 +2139,7 @@ function refresh() {
   for (const el of document.querySelectorAll('[data-out]')) {
     const [rid, pid] = el.dataset.out.split(':');
     const r = S.rounds.find(x => x.id === rid);
-    el.innerHTML = ptsHTML(R[rid][pid], r.stage);
+    el.innerHTML = ptsCell(r, R[rid][pid]);
   }
   for (const el of document.querySelectorAll('[data-cact="reveal"]')) {
     const r = S.rounds.find(x => x.id === el.dataset.rid);
@@ -2158,6 +2224,7 @@ function nominations() {
   const cnt = (m, i, n, unit) => { const v = Math.max(0, ...Object.values(m)); if (v && S.players.filter(p => m[p.id] === v).length < S.players.length) out.push({i, n, who: S.players.filter(p => m[p.id] === v).map(p => p.name), v: `${v} ${unit}`}); };
   cnt(cw, '🃏', 'Король карт', 'сработавших карт');
   cnt(cl, '🍀', 'Невезучий', 'карт ушли в молоко');
+  if (S.ny) { const g = {}; for (const r of S.rounds.filter(r => r.closed)) for (const p of S.players) g[p.id] = (g[p.id] || 0) + Math.round(R[r.id][p.id]?.stolen || 0); cnt(g, '😈', 'Гринч года', 'украденных очков'); }
   if (S.cmd?.battles?.length) { const t = cmdTotals().filter(x => x.cmds).sort((a, b) => b.asCmd / b.cmds - a.asCmd / a.cmds)[0]; if (t) out.push({i: '🎖️', n: 'Лучший командир', who: [t.p.name], v: `${fmt(t.asCmd / t.cmds)} очков в среднем за командование`}); }
   return out;
 }
@@ -2309,6 +2376,8 @@ document.addEventListener('change', e => {
   }
   if (VIEW) return;
   if (t.id === 'importFile') return importFile(t);
+  if (t.dataset.gsnow) { const [rid, pid] = t.dataset.gsnow.split(':'); return giftSnow(rid, pid, t.value); }
+  if (t.dataset.gswap) { const [rid, pid] = t.dataset.gswap.split(':'); return giftSwap(rid, pid, t.value); }
   if (t.dataset.ccmd) { const b = cmdState().battles.find(x => x.id === t.dataset.ccmd); b.cmd = t.value; save(); return render(); }
   if (t.dataset.copy || t.dataset.copytgt) {
     const [rid, pid] = (t.dataset.copy || t.dataset.copytgt).split(':');
@@ -2349,6 +2418,7 @@ document.addEventListener('submit', e => {
     ensureStage1(S);
     TAB = 1;
   }
+  if (e.target.querySelector('[name=ny]')) { if (f.get('ny')) S.ny ||= {v: 1}; else delete S.ny; }
   EDITING = false; save(); render();
   syncPlayers(fresh).then(() => { if (fresh && API_OK) { LINKS = true; render(); toast('Турнир создан — раздай игрокам их ссылки 🎮'); } });
 });
@@ -2364,7 +2434,7 @@ async function cardAct(a, rid, stage) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-wheel],[data-wheeloff],[data-cer],[data-hof],[data-hofdel],[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
+  const t = e.target.closest('[data-nyopen],[data-nyoff],[data-gpick],[data-gopen],[data-gcard],[data-wheel],[data-wheeloff],[data-cer],[data-hof],[data-hofdel],[data-cwon],[data-cdel],[data-cplus],[data-pmopen],[data-openm],[data-stmode],[data-act],[data-tab],[data-del],[data-record],[data-open],[data-sel],[data-unsel],[data-seltgt],[data-pact],[data-cact],[data-copylink],[data-unret],[data-rwon],[data-now]');
   if (!t) return;
   if (t.dataset.act === 'fire') return fire(t);
   if (t.dataset.tab) { TAB = +t.dataset.tab; return render(); }
@@ -2383,9 +2453,11 @@ document.addEventListener('click', e => {
     if (SHOWB) document.querySelector(`[data-card="${S.current}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
     return;
   }
+  if ((t.dataset.act === 'report' || t.dataset.cer === 'open') && blizzNow()) return toast('🌨️ Метель! Итоги откроются, когда она утихнет');
   if (t.dataset.cer) { const a = t.dataset.cer; return a === 'open' ? cerOpen() : a === 'next' ? cerGo(1) : a === 'prev' ? cerGo(-1) : cerClose(); }
   if (t.dataset.hof) { const a = t.dataset.hof; if (a === 'save' && !VIEW) return hofSave(); HOFOPEN = a === 'open'; return hofRender(); }
   if (t.dataset.hofdel && !VIEW) return hofDel(t.dataset.hofdel);
+  if (t.dataset.act === 'nycal') { NYCAL = !NYCAL; try { localStorage.setItem('tank-nycal', NYCAL ? '1' : '0'); } catch (e) {} return render(); }
   if (t.dataset.act === 'report') return download(reportMD(), (S.name || 'turnir') + ' — отчёт.md', 'text/markdown');
   // player (?p=PIN)
   if (PIN && SEL) {
@@ -2398,6 +2470,12 @@ document.addEventListener('click', e => {
   if (VIEW) return;
   // host
   if (t.dataset.record) return recordRound(t.dataset.record);
+  if (t.dataset.nyopen) return nyOpen(t.dataset.nyopen);
+  if (t.dataset.nyoff) return confirm('Вернуть окошко в календарь? То, что из него выпало, отменится.') && nyRemove(t.dataset.nyoff);
+  if (t.dataset.gpick) { const [rid, i] = t.dataset.gpick.split(':'); return giftPick(rid, i); }
+  if (t.dataset.gopen) return giftOpen(t.dataset.gopen);
+  if (t.dataset.gcard) return giftCards(S.rounds.find(x => x.id === t.dataset.gcard));
+  if (t.dataset.act === 'snowpeek') { SNOWPEEK = !SNOWPEEK; return render(); }
   if (t.dataset.wheel) { const [rid, k] = t.dataset.wheel.split(':'); return spinWheel(rid, k); }
   if (t.dataset.wheeloff) {
     const [rid, k] = t.dataset.wheeloff.split(':'), r = S.rounds.find(x => x.id === rid);
@@ -2575,11 +2653,11 @@ function afterRender(before) {
   const closedNow = new Set(S.rounds.filter(r => r.closed && isPlayed(r)).map(r => r.id));
   if (PREV.init) {
     for (const id of closedNow) if (!PREV.closed.has(id)) stampCard(id, R);
-    if (leader && PREV.leader && leader !== PREV.leader) newLeader(leader);
+    if (!snowHides() && !PREV.snow && leader && PREV.leader && leader !== PREV.leader) newLeader(leader);
   } else if (!reduceMotion) {
     document.body.classList.add('first'); setTimeout(() => document.body.classList.remove('first'), 1600);
   }
-  PREV.init = true; PREV.closed = closedNow; PREV.leader = leader ?? PREV.leader;
+  PREV.init = true; PREV.closed = closedNow; PREV.leader = leader ?? PREV.leader; PREV.snow = !!blizzNow();
   if (!reduceMotion) {
     for (const rid of FX.rev) { const el = document.querySelector(`[data-card="${rid}"]`); if (el) { floaters(el, '🎴', 6); setTimeout(() => confetti(el, 30), 400); } }
     for (const rid of FX.open) { const el = document.querySelector(`[data-card="${rid}"]`); if (el) floaters(el, '⚔️', 4); }
