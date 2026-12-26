@@ -86,7 +86,7 @@
     {id: 'silence', i: '🤐', n: 'Тишина в эфире',      d: 'без голосовой связи — только пинги и чат'},
     {id: 'flank',   i: '🧭', n: 'Один фланг',          d: 'весь взвод едет на одно направление, разъезжаться нельзя'},
     {id: 'nobush',  i: '🌳', n: 'Без кустов',          d: 'играем агрессивно: стоять в кусте больше 10 секунд нельзя'},
-    {id: 'calm',    i: '☕', n: 'Тихий час',            d: 'никаких условий — просто бой'},
+    {id: 'calm',    i: '☕', n: 'Тихий час',            d: 'пустой сектор — ничего не добавляет'},
   ];
   const api = {CARDS, ATTACK, POOLS, START, MAXDRAW, deal, MISSIONS, WHEEL};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TT = api;

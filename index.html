@@ -421,16 +421,17 @@ div.peek:not(.armor){padding:0;justify-content:flex-end}
 .wk{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
 .wwrap{position:relative;width:300px;height:300px;margin:0 auto}
 .wptr{position:absolute;left:50%;top:-18px;transform:translateX(-50%);z-index:2;color:var(--accent);font-size:28px;text-shadow:0 2px 6px #000}
-.wheel{position:relative;width:300px;height:300px;border-radius:50%;border:6px solid var(--accent2);box-shadow:0 0 50px rgba(242,176,30,.25),inset 0 0 30px rgba(0,0,0,.6);transition:transform 4s cubic-bezier(.12,.75,.12,1)}
+.wheel{--wr:-118px;position:relative;width:300px;height:300px;border-radius:50%;border:6px solid var(--accent2);box-shadow:0 0 50px rgba(242,176,30,.25),inset 0 0 30px rgba(0,0,0,.6);transition:transform 4s cubic-bezier(.12,.75,.12,1)}
 .wheel span{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;font-size:20px;line-height:30px;text-align:center}
 .wheel::after{content:'🎡';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;line-height:54px;border-radius:50%;background:#14170f;border:3px solid var(--accent2);font-size:24px}
-.wres{margin-top:20px;opacity:0;transform:translateY(10px) scale(.9);transition:all .45s cubic-bezier(.2,1.4,.4,1)}
-.wfx.done .wres{opacity:1;transform:none}
-.wri{font-size:46px;line-height:1}
-.wrn{font-size:28px;font-weight:800;color:var(--accent);margin:6px 0}
+.wress{display:flex;gap:28px;justify-content:center;align-items:flex-start;margin-top:20px}
+.wres{flex:1 1 0;min-width:0;max-width:300px;opacity:0;transform:translateY(10px) scale(.9);transition:all .45s cubic-bezier(.2,1.4,.4,1)}
+.wres.on{opacity:1;transform:none}
+.wri{font-size:42px;line-height:1}
+.wrn{font-size:clamp(18px,4.5vw,26px);font-weight:800;color:var(--accent);margin:6px 0}
 .wrd{color:var(--text);font-size:15px;max-width:440px;margin:4px auto 0}
 .wclose{font-size:12px;margin-top:14px}
-@media (max-width:480px){.wwrap,.wheel{width:250px;height:250px}.wheel span{font-size:17px}}
+@media (max-width:480px){.wress{gap:12px}.wrd{font-size:13px}.wwrap,.wheel{width:250px;height:250px}.wheel{--wr:-97px}.wheel span{font-size:17px}}
 /* 🏆 ceremony */
 #cer .cbox{width:min(720px,100%);text-align:center;padding:28px 20px;border:2px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at top,#2b2410 0%,#15180f 70%);box-shadow:0 30px 80px rgba(0,0,0,.6)}
 #cer .cbox.in{animation:cin .5s cubic-bezier(.2,1.3,.4,1)}
@@ -466,6 +467,7 @@ div.peek:not(.armor){padding:0;justify-content:flex-end}
 .hofp>div.g{background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.35)}
 .hofp .tv{font-weight:800;font-variant-numeric:tabular-nums}
 .hofm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:4px}.hofm b{color:var(--text)}
+@media (max-width:700px){.tabs{flex-wrap:wrap}.tabs .tab{flex:1 1 40%}}
 </style>
 </head>
 <body>
@@ -604,7 +606,10 @@ const STAGE_NAME = {1: 'I', 2: 'II', 3: 'Финал'};
 const {CARDS, ATTACK, MAXDRAW, MISSIONS, WHEEL} = window.TT;
 const MS = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 const WH = Object.fromEntries(WHEEL.map(w => [w.id, w]));
-const wheelOf = r => r.stage !== 3 && WH[r.wheel] || null; // 🎡 condition of a battle
+// 🎡 conditions of a battle: r.wheels = [id, id]; battles recorded before the double spin have a single r.wheel
+const WSPINS = 2;
+const wheelIds = r => r.stage === 3 ? [] : (r.wheels || (r.wheel ? [r.wheel] : [])).filter(id => WH[id]);
+const wheelsOf = r => wheelIds(r).map(id => WH[id]);
 // 🎖️ mission points of one player in one battle
 const missionPts = c => Object.entries(c?.m || {}).reduce((s, [id, n]) => s + (MS[id]?.pts || 0) * n, 0);
 const missionList = c => Object.entries(c?.m || {}).filter(([id, n]) => MS[id] && n > 0);
@@ -786,9 +791,9 @@ function calcRound(r, ctx = {}) {
     }
   }
   if (P.some(p => has(p.id, 'he'))) for (const p of P) if (first(p.id)) m(p.id, '🧨 ×1.5', 'win', 1.5);
-  // 🎡 wheel condition (multipliers; flat ones are added with the missions)
-  const W = wheelOf(r);
-  if (W) for (const p of P) {
+  // 🎡 wheel conditions (multipliers; flat ones are added with the missions)
+  const WS = wheelsOf(r), hunt = WS.find(w => w.fx === 'hunt');
+  for (const W of WS) for (const p of P) {
     const pid = p.id, wi = W.i, fx = W.fx; if (eff[pid] == null) continue;
     const topF = (f, k) => { const t = top(pid, f); if (t == null) m(pid, `${wi} ⏳`, 'pend'); else if (t) m(pid, `${wi} ×${k}`, 'win', k); };
     if (fx === 'first') { if (first(pid)) m(pid, `${wi} первый ×1.5`, 'win', 1.5); }
@@ -874,10 +879,10 @@ function calcRound(r, ctx = {}) {
   for (const p of P) {
     const x = res[p.id]; if (!x) continue;
     x.mpts = 0;
-    const ms = missionList(C[p.id]), mx = W?.fx === 'missions' ? 2 : 1;
+    const ms = missionList(C[p.id]), mx = WS.some(w => w.fx === 'missions') ? 2 : 1;
     for (const [id, n] of ms) x.mpts += MS[id].pts * n * mx;
     if (ms.length) { x.pts += x.mpts; x.mods.push({t: `🎖️ ${x.mpts >= 0 ? '+' : '−'}${fmt(Math.abs(x.mpts))}${mx > 1 ? ' (×2)' : ''}`, c: x.mpts >= 0 ? 'win' : 'lose', tip: ms.map(([id, n]) => `${MS[id].n}${n > 1 ? ' ×' + n : ''}: ${MS[id].pts * n * mx > 0 ? '+' : ''}${MS[id].pts * n * mx}`).join('\n')}); }
-    if (W?.fx === 'hunt') { const fr = num(C[p.id].frag); if (fr == null) x.mods.push({t: `${W.i} ⏳ фраги`, c: 'pend'}); else if (fr > 0) { x.hpts = fr * 200; x.pts += x.hpts; x.mods.push({t: `${W.i} +${fmt(x.hpts)}`, c: 'win'}); } }
+    if (hunt) { const fr = num(C[p.id].frag); if (fr == null) x.mods.push({t: `${hunt.i} ⏳ фраги`, c: 'pend'}); else if (fr > 0) { x.hpts = fr * 200; x.pts += x.hpts; x.mods.push({t: `${hunt.i} +${fmt(x.hpts)}`, c: 'win'}); } }
   }
   return res;
 }
@@ -975,7 +980,7 @@ function reportMD() {
     for (const r of s1) {
       if (!played(r)) { L(`| ${r.lvl} | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(() => '—').join(' | ')} | не сыгран |`); continue; }
       const best = S.players.reduce((b, p) => (R[r.id][p.id]?.exp ?? -1) > (R[r.id][b.id]?.exp ?? -1) ? p : b);
-      L(`| **${r.lvl}**${wheelOf(r) ? ' ' + wheelOf(r).i : ''} | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(p => { const x = R[r.id][p.id]; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}` : '—'; }).join(' | ')} | ${N(best.id)} |`);
+      L(`| **${r.lvl}**${wheelsOf(r).map(w => ' ' + w.i).join('')} | ×${(r.lvl / 10).toFixed(1)} | ${S.players.map(p => { const x = R[r.id][p.id]; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}` : '—'; }).join(' | ')} | ${N(best.id)} |`);
     }
     L('', `**Итог ступени:** ${list.slice().sort((a, b) => b.t.s1 - a.t.s1).map(x => `${N(x.p.id)} — ${fmt(x.t.s1)}`).join(' · ')}`, '');
   }
@@ -987,11 +992,11 @@ function reportMD() {
     s2.forEach((r, i) => {
       const c = cat(r.catId);
       const best = S.players.reduce((b, p) => (R[r.id][p.id]?.exp ?? -1) > (R[r.id][b.id]?.exp ?? -1) ? p : b);
-      L(`| ${i + 1} | ${md(c?.name)}${c?.unique ? ' ⭐' : ''}${wheelOf(r) ? ' ' + wheelOf(r).i : ''} | ${N(r.chooser)} | ${S.players.map(p => { const x = R[r.id][p.id]; const me = p.id === r.chooser && c?.unique ? ' *(на ' + md(c.name) + ')*' : ''; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}${me}` : '—'; }).join(' | ')} | ${played(r) ? N(best.id) : '—'} |`);
+      L(`| ${i + 1} | ${md(c?.name)}${c?.unique ? ' ⭐' : ''}${wheelsOf(r).map(w => ' ' + w.i).join('')} | ${N(r.chooser)} | ${S.players.map(p => { const x = R[r.id][p.id]; const me = p.id === r.chooser && c?.unique ? ' *(на ' + md(c.name) + ')*' : ''; return x ? `${fmt(x.exp)} → **${fmt(x.pts)}**${betMark(x)}${me}` : '—'; }).join(' | ')} | ${played(r) ? N(best.id) : '—'} |`);
     });
     L('', `⭐ — уникальный класс: каждый играет на нём сам.`, '');
-    const wl = S.rounds.filter(r => played(r) && wheelOf(r));
-    if (wl.length) L(`🎡 Колесо условий: ${[...new Set(wl.map(r => r.wheel))].map(id => `${WH[id].i} ${WH[id].n}`).join(' · ')}`, '');
+    const wl = S.rounds.filter(r => played(r) && wheelIds(r).length);
+    if (wl.length) L(`🎡 Колесо условий: ${[...new Set(wl.flatMap(wheelIds))].map(id => `${WH[id].i} ${WH[id].n}`).join(' · ')}`, '');
     L(`**Итог ступени:** ${list.slice().sort((a, b) => b.t.s2 - a.t.s2).map(x => `${N(x.p.id)} — ${fmt(x.t.s2)}`).join(' · ')}`, '');
   }
 
@@ -1427,27 +1432,38 @@ function openBanner(r) {
   return out.length ? `<div class="heban ${FX.open.has(r.id) ? 'pulse' : ''}">${out.join('<br>')}</div>` : '';
 }
 /* ---------------- 🎡 wheel of conditions ---------------- */
+const diceHTML = r => S.players.map(p => `${esc(p.name)} <b>×${r.wheelX?.[p.id] ?? 1}</b>`).join(' · ');
 function wheelBanner(r, small) {
-  const w = wheelOf(r); if (!w) return '';
-  const dice = w.fx === 'dice' && r.wheelX ? ` <span class="wdice">${S.players.map(p => `${esc(p.name)} <b>×${r.wheelX[p.id]}</b>`).join(' · ')}</span>` : '';
-  const ctl = VIEW || r.closed ? '' : ` <button class="small ghost" data-wheel="${r.id}" title="Крутить ещё раз">🔄</button><button class="small ghost" data-wheeloff="${r.id}" title="Убрать условие">✕</button>`;
-  return `<div class="wban ${small ? 'sm' : ''}"><span class="wi">${w.i}</span><span><b>${esc(w.n)}</b> — ${esc(w.d)}${dice}</span>${ctl}</div>`;
+  return wheelsOf(r).map((w, k) => `<div class="wban ${small ? 'sm' : ''}"><span class="wi">${w.i}</span><span><b>${esc(w.n)}</b> — ${esc(w.d)}${w.fx === 'dice' && r.wheelX ? ` <span class="wdice">${diceHTML(r)}</span>` : ''}</span>${VIEW || r.closed ? '' : ` <button class="small ghost" data-wheel="${r.id}:${k}" title="Перекрутить это условие">🔄</button><button class="small ghost" data-wheeloff="${r.id}:${k}" title="Убрать условие">✕</button>`}</div>`).join('');
 }
 function wheelCtl(r) {
-  if (VIEW || r.stage === 3 || r.closed || r.wheel) return '';
-  return `<button class="small wbtn" data-wheel="${r.id}" title="Случайное условие на весь бой — крутить до выбора карт">🎡 Колесо</button>`;
+  const n = wheelIds(r).length;
+  if (VIEW || r.stage === 3 || r.closed || n >= WSPINS) return '';
+  return `<button class="small wbtn" data-wheel="${r.id}" title="Случайные условия на весь бой — крутить до выбора карт">🎡 ${n ? 'Докрутить второе' : 'Колесо ×' + WSPINS}</button>`;
 }
-// no repeats of the last 4 conditions
-function wheelPick() {
-  const used = S.rounds.filter(r => r.wheel).sort((a, b) => (b.wheelAt || 0) - (a.wheelAt || 0)).slice(0, 4).map(r => r.wheel);
-  const pool = WHEEL.filter(w => !used.includes(w.id));
-  return pool[Math.floor(Math.random() * pool.length)];
+// pairs that contradict or repeat each other never come up together
+const WCLASH = [['he', 'nogold'], ['nogold', 'meat'], ['alive', 'nocons']];
+// no repeats of the conditions from the last 2 battles, nor of `not` (what this battle has or just had)
+function wheelPick(rid, keep, not) {
+  const recent = S.rounds.filter(r => r.id !== rid && wheelIds(r).length).sort((a, b) => (b.wheelAt || 0) - (a.wheelAt || 0)).slice(0, 2).flatMap(wheelIds);
+  const pool = WHEEL.filter(w => !recent.includes(w.id) && !not.includes(w.id) && !WCLASH.some(c => c.includes(w.id) && c.some(x => x !== w.id && keep.includes(x))));
+  return pool[Math.floor(Math.random() * pool.length)].id;
 }
-function spinWheel(rid) {
-  const r = S.rounds.find(x => x.id === rid), w = wheelPick();
-  r.wheel = w.id; r.wheelAt = Date.now();
-  if (w.fx === 'dice') r.wheelX = Object.fromEntries(S.players.map(p => [p.id, [0.5, 0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 6)]]));
-  else delete r.wheelX;
+function setWheels(r, ids) {
+  delete r.wheel;
+  if (ids.length) r.wheels = ids; else { delete r.wheels; delete r.wheelAt; }
+  if (!ids.includes('dice')) delete r.wheelX;
+}
+// k = re-spin only that condition; without it the missing ones are spun
+function spinWheel(rid, k) {
+  const r = S.rounds.find(x => x.id === rid), ids = [...wheelIds(r)], slots = [];
+  const roll = i => {
+    const keep = ids.filter((_, j) => j !== i), id = wheelPick(rid, keep, ids);
+    ids[i] = id; slots.push(i);
+    if (id === 'dice') r.wheelX = Object.fromEntries(S.players.map(p => [p.id, [0.5, 0.75, 1, 1.25, 1.5, 2][Math.floor(Math.random() * 6)]]));
+  };
+  if (k != null) roll(+k); else while (ids.length < WSPINS) roll(ids.length);
+  setWheels(r, ids); r.wheelAt = Date.now(); r.wheelNew = slots;
   WSEEN[rid] = r.wheelAt; save();
   wheelFX(r, () => render());
 }
@@ -1456,35 +1472,45 @@ function wheelWatch() {
   if (!S) return;
   const first = !wheelWatch.init; wheelWatch.init = true;
   for (const r of S.rounds) {
-    if (!r.wheel || WSEEN[r.id] === r.wheelAt) continue;
+    if (!wheelIds(r).length || WSEEN[r.id] === r.wheelAt) continue;
     WSEEN[r.id] = r.wheelAt;
     if (!first && !r.closed && Date.now() - (r.wheelAt || 0) < 60000) wheelFX(r);
   }
 }
+// spins the wheel once per new condition, one after another; a click skips to the result, another click closes
 function wheelFX(r, done) {
-  const w = wheelOf(r); if (!w) return done?.();
-  const n = WHEEL.length, seg = 360 / n, idx = WHEEL.findIndex(x => x.id === w.id);
-  const cols = ['#3a2f1a', '#24301f'];
+  const ws = wheelsOf(r), fresh = (r.wheelNew || ws.map((_, i) => i)).filter(i => ws[i]);
+  document.querySelector('.wfx')?.remove();
+  if (!fresh.length) return done?.();
+  const n = WHEEL.length, seg = 360 / n, cols = ['#3a2f1a', '#24301f'];
   const grad = WHEEL.map((x, i) => `${cols[i % 2]} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
-  const el = document.createElement('div');
+  const dice = diceHTML(r), el = document.createElement('div');
   el.className = 'wfx';
-  el.innerHTML = `<div class="wbox"><div class="wk">🎡 Колесо условий · ${esc(STAGE_NAME[r.stage] === 'Финал' ? 'финал' : STAGE_NAME[r.stage] + ' ступень')} · ${esc(roundShort(r))}</div>
-    <div class="wwrap"><div class="wptr">▼</div><div class="wheel" style="background:conic-gradient(${grad})">${WHEEL.map((x, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(-118px) rotate(${-(i * seg + seg / 2)}deg)">${x.i}</span>`).join('')}</div></div>
-    <div class="wres"><div class="wri">${w.i}</div><div class="wrn">${esc(w.n)}</div><div class="wrd">${esc(w.d)}</div>${w.fx === 'dice' && r.wheelX ? `<div class="wrd">${S.players.map(p => `${esc(p.name)} <b>×${r.wheelX[p.id]}</b>`).join(' · ')}</div>` : ''}</div>
-    <div class="muted wclose">нажми, чтобы закрыть</div></div>`;
+  el.innerHTML = `<div class="wbox"><div class="wk">🎡 Колесо условий · ${STAGE_NAME[r.stage]} ступень · ${esc(roundShort(r))}</div>
+    <div class="wwrap"><div class="wptr">▼</div><div class="wheel" style="background:conic-gradient(${grad})">${WHEEL.map((x, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg) translateY(var(--wr)) rotate(${-(i * seg + seg / 2)}deg)">${x.i}</span>`).join('')}</div></div>
+    <div class="wress">${ws.map((w, i) => `<div class="wres ${fresh.includes(i) ? '' : 'on'}" data-k="${i}"><div class="wri">${w.i}</div><div class="wrn">${esc(w.n)}</div><div class="wrd">${esc(w.d)}</div>${w.fx === 'dice' && r.wheelX ? `<div class="wrd">${dice}</div>` : ''}</div>`).join('')}</div>
+    <div class="muted wclose"></div></div>`;
   document.body.appendChild(el);
-  const wh = el.querySelector('.wheel');
-  const end = 360 * 6 + (360 - (idx * seg + seg / 2)) + (Math.random() - 0.5) * seg * 0.6;
-  let closed = false;
-  const close = () => { if (closed) return; closed = true; el.classList.add('out'); setTimeout(() => el.remove(), 300); done?.(); };
-  el.addEventListener('click', close);
-  requestAnimationFrame(() => requestAnimationFrame(() => { wh.style.transform = `rotate(${reduceMotion ? end % 360 : end}deg)`; }));
-  setTimeout(() => { el.classList.add('done'); confetti(el.querySelector('.wres'), 40); }, reduceMotion ? 50 : 4200);
-  setTimeout(close, reduceMotion ? 3000 : 9000);
+  const wh = el.querySelector('.wheel'), hint = el.querySelector('.wclose');
+  let turns = 0, step = 0, over = false, closed = false, timer;
+  const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(f, ms); };
+  const close = () => { if (closed) return; closed = true; clearTimeout(timer); el.classList.add('out'); setTimeout(() => el.remove(), 300); done?.(); };
+  const show = i => { const x = el.querySelector(`.wres[data-k="${i}"]`); x.classList.add('on'); confetti(x, 40); };
+  const finish = () => { over = true; hint.textContent = 'нажми, чтобы закрыть'; later(close, 7000); };
+  const spin = () => {
+    const i = fresh[step], idx = WHEEL.findIndex(x => x.id === ws[i].id);
+    hint.textContent = fresh.length > 1 ? `прокрут ${step + 1} из ${fresh.length} · нажми, чтобы пропустить` : 'нажми, чтобы пропустить';
+    turns += 6;
+    wh.style.transform = `rotate(${360 * turns - (idx * seg + seg / 2) + (Math.random() - 0.5) * seg * 0.6}deg)`;
+    later(() => { show(i); step++; if (step < fresh.length) later(spin, 1600); else finish(); }, reduceMotion ? 50 : 4100);
+  };
+  el.addEventListener('click', () => { if (over) return close(); while (step < fresh.length) show(fresh[step++]); finish(); });
+  wh.getBoundingClientRect(); // commit the start position so the first spin is animated
+  spin();
 }
 function wheelRulesHTML() {
   return `<details class="deck"><summary>🎡 Колесо условий</summary>
-    <p class="muted" style="margin:8px 0">Перед каждым боем I и II ступени (до выбора карт) ведущий крутит колесо — выпадает условие на весь взвод. Последние 4 условия не повторяются. В финале колеса нет.</p>
+    <p class="muted" style="margin:8px 0">Перед каждым боем I и II ступени (до выбора карт) ведущий крутит колесо дважды — выпадают два условия на весь взвод, работают оба, множители перемножаются. Условия двух прошлых боёв не повторяются. В финале колеса нет.</p>
     <div class="dl">${WHEEL.map(w => `<div><span class="ci">${w.i}</span><b>${w.n}</b> — ${w.d}</div>`).join('')}</div>
   </details>`;
 }
@@ -1516,7 +1542,7 @@ function footHint(r) {
 }
 
 const WNEED = {dmg13: 'dmg', dmg: 'dmg', blk: 'blk', spot: 'spot', hunt: 'frag'};
-const needsOf = r => { const E = tableOf(r), w = WNEED[wheelOf(r)?.fx]; return STATS.filter(f => f === w || S.players.some(p => E[p.id].some(c => c.id === f))); };
+const needsOf = r => { const E = tableOf(r), ws = wheelsOf(r).map(w => WNEED[w.fx]); return STATS.filter(f => ws.includes(f) || S.players.some(p => E[p.id].some(c => c.id === f))); };
 const SF = [['dmg', '💥', 'урон'], ['blk', '🧱', 'броня'], ['spot', '🔦', 'засвет'], ['frag', '💀', 'фраги']];
 const subOf = (r, pid) => CV.stats?.[r.id]?.[pid];
 function xrowHTML(r, p) {
@@ -1653,7 +1679,7 @@ function playerHTML() {
   const choosing = live.some(r => (phase(r) === 'picking' && !me.picks[r.id]?.ready) || me.spy?.[r.id]);
   return `<section class="me armor">
     <div class="me-h"><span class="kicker">Ты играешь за</span> <b>${esc(pName(me.pid))}</b> <span class="cleft">🃏 ${me.hand.length} в руке</span></div>
-    ${S.rounds.filter(r => !r.closed && r.wheel && (r.id === S.current || live.includes(r))).map(r => `<div class="pk-t" style="margin-top:6px">🎡 Условие боя · ${esc(roundShort(r))}</div>${wheelBanner(r)}`).join('')}
+    ${S.rounds.filter(r => !r.closed && wheelIds(r).length && (r.id === S.current || live.includes(r))).map(r => `<div class="pk-t" style="margin-top:6px">🎡 Условия боя · ${esc(roundShort(r))}</div>${wheelBanner(r)}`).join('')}
     ${live.map(r => pickRoundHTML(r, me)).join('')}${jokerHTML(me)}${statFormHTML(me)}
     ${live.length || S.rounds.some(r => r.id === S.current && !r.closed) ? '' : '<p class="muted">Сейчас ничего не нужно — ведущий откроет следующий бой.</p>'}
     ${choosing ? '' : `<div class="hand-l">Твоя рука <span class="muted">· ${nextDrawHint()}</span></div>
@@ -2372,8 +2398,11 @@ document.addEventListener('click', e => {
   if (VIEW) return;
   // host
   if (t.dataset.record) return recordRound(t.dataset.record);
-  if (t.dataset.wheel) return spinWheel(t.dataset.wheel);
-  if (t.dataset.wheeloff) { const r = S.rounds.find(x => x.id === t.dataset.wheeloff); delete r.wheel; delete r.wheelX; delete r.wheelAt; save(); return render(); }
+  if (t.dataset.wheel) { const [rid, k] = t.dataset.wheel.split(':'); return spinWheel(rid, k); }
+  if (t.dataset.wheeloff) {
+    const [rid, k] = t.dataset.wheeloff.split(':'), r = S.rounds.find(x => x.id === rid);
+    setWheels(r, wheelIds(r).filter((_, i) => i !== +k)); save(); return render();
+  }
   if (t.dataset.cact) return cardAct(t.dataset.cact, t.dataset.rid, t.dataset.stage);
   if (t.dataset.cwon) { const [id, w] = t.dataset.cwon.split(':'), b = cmdState().battles.find(x => x.id === id), v = w === '1'; b.won = b.won === v ? undefined : v; save(); return render(); }
   if (t.dataset.cdel) { if (!confirm('Удалить этот бой командования?')) return; cmdState().battles = cmdState().battles.filter(x => x.id !== t.dataset.cdel); save(); return render(); }
