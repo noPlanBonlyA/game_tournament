@@ -204,6 +204,19 @@ function nyCalHTML() {
       ${treeHTML()}</div>` : ''}</section>`;
 }
 
+/* ---------- decorations ---------- */
+const NYSCENE = `<svg class="scene" viewBox="0 0 640 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="530" cy="62" r="30" fill="#f6ecc9"/><circle cx="518" cy="54" r="30" fill="#14284a"/>
+  ${[[300, 36], [372, 88], [430, 20], [468, 60], [585, 40], [340, 150], [500, 130]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#dcecff"/>`).join('')}
+  <path d="M0 214 Q160 160 330 200 T640 176 V260 H0Z" fill="#27466c"/>
+  ${[[250, 214, .8], [296, 206, 1.1], [352, 212, .75], [600, 206, 1.15], [560, 200, .7]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0-92 L20-56 H11 L30-24 H16 L38 6 H-38 L-16-24 H-30 L-11-56 H-20Z" fill="#16402f"/><path d="M0-92 L12-70 Q0-62-12-70Z M11-56 L22-38 Q8-46 0-38 Q-8-46-22-38 L-11-56Z" fill="#dcebfa" opacity=".85"/></g>`).join('')}
+  <path d="M0 236 Q190 200 380 228 T640 216 V260 H0Z" fill="#e2eefa"/></svg>`;
+const NYHAT = `<g><path d="M96 22 C102 0 124 -14 150 0 C140 2 139 12 142 22Z" fill="#d93a34"/><rect x="91" y="17" width="56" height="9" rx="4.5" fill="#fff"/><circle cx="152" cy="2" r="6" fill="#fff"/><path d="M42 46 q6-7 14-3 q10-5 20 1 v3 H42Z M166 45 q10-6 20-2 q8-2 12 3 v2 H166Z" fill="#eef6ff"/></g>`;
+function garlandSVG() {
+  const cols = ['#ff6257', '#ffcb5c', '#5fd08a', '#7db9ff'], n = 6, w = 1100 / n; let d = 'M0 4', b = '';
+  for (let i = 0; i < n; i++) { d += ` Q${(i + 0.5) * w} 36 ${(i + 1) * w} 4`; for (let k = 1; k < 6; k++) { const t = k / 6, c = (i * 5 + k) % 4; b += `<circle cx="${((i + t) * w).toFixed(0)}" cy="${(4 + 64 * t * (1 - t) + 5).toFixed(0)}" r="4.5" fill="${cols[c]}" style="animation-delay:-${(c * 0.8).toFixed(1)}s"/>`; } }
+  return `<svg class="garland" viewBox="0 0 1100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${d}"/>${b}</svg>`;
+}
+
 /* ---------- animations ---------- */
 const FXQ = []; // full-screen animations go one after another
 function fxPush(fn) { FXQ.push(fn); if (FXQ.length === 1) fxRun(); }
